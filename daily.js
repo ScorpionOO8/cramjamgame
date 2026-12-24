@@ -1,10 +1,10 @@
-import {loadArt,decorate,json,dark} from './illustration.js?v=300';
-import {makeBoard,readBoard,hintFor,solve,many,scoops,jarOver,jarLeft,tunnel} from './rules.js?v=300';
-import {Run,slot,parseLink,clampWeek,today,longDate,dateLabel,shortDate,iso,weeks,fmtTime} from './model.js?v=300';
-import {Controls} from './controls.js?v=300';
-import {tutorial,Cards,dayPieces} from './coach.js?v=300';
-import {Lesson,lessonBoard,pointShape} from './lesson.js?v=300';
-import {share,prepare,picture,caption} from './share.js?v=300';
+import {loadArt,decorate,json,dark} from './illustration.js?v=303';
+import {makeBoard,readBoard,hintFor,solve,many,scoops,jarOver,jarLeft,tunnel} from './rules.js?v=303';
+import {Run,slot,parseLink,clampWeek,today,longDate,dateLabel,shortDate,iso,weeks,fmtTime} from './model.js?v=303';
+import {Controls} from './controls.js?v=303';
+import {tutorial,Cards,dayPieces} from './coach.js?v=303';
+import {Lesson,lessonBoard,pointShape} from './lesson.js?v=303';
+import {share,prepare,picture,caption} from './share.js?v=303';
 
 const $=id=>document.getElementById(id);
 const sheet=$('sheet'),result=$('result'),playfield=$('playfield');
@@ -67,7 +67,7 @@ function notify(message,ms=2600) {
 const places=[0,1,2,3,4,5,6,3,0,1,2,5,6,0,4,3,4,2,6,1],views=[1,2,1,2,1,1,2,0,2,1,0,2,2];
 function landscape(){
   const n=+iso(calendarDate).replaceAll('-',''),k=n%20;
-  $('country').style.backgroundImage='url("img/scene'+places[k]+(k<7?n%3:views[k-7])+Number(dark())+Number(wide.matches)+'.webp?v=300")';
+  $('country').style.backgroundImage='url("img/scene'+places[k]+(k<7?n%3:views[k-7])+Number(dark())+Number(wide.matches)+'.webp?v=303")';
 }
 function appearance(){
   const night=prefs.theme==='dark'||prefs.theme==='system'&&systemTheme.matches;
@@ -102,7 +102,7 @@ function available(key){return !!key&&!key.weekly&&key.i===calendarDate}
 async function loadWeek(w){
   if(w!==clampWeek(calendarDate))throw new RangeError('Not the current week');
   if(!cache.has(w)){
-    const url='weeks/'+iso(w*7).replaceAll('-','')+'.json?v=300';
+    const url='weeks/'+iso(w*7).replaceAll('-','')+'.json?v=303';
     cache.set(w,json(url).catch(e=>{cache.delete(w);throw e}))
   }
   return cache.get(w)
@@ -211,7 +211,7 @@ function leave(){
   clearTimeout(timer);clearInterval(countdownTimer);tick();
   if(!run?.done)save();
   if(sheet.open)sheet.close();
-  if(result.open)result.close();
+  peek(false);if(result.open)result.close();
   visibleResult=null;controls?.destroy();
   active=run=controls=answer=null;lastTick=null;
   pendingAnswer?.terminate();pendingAnswer=null;
@@ -421,7 +421,7 @@ function suggest(){
     const local=()=>{if(start===run&&!run.done)show(solve(run.B))};
     if(!window.Worker)return local();
     try{
-      pendingAnswer=new Worker('hint-worker.js?v=300',{type:'module'});
+      pendingAnswer=new Worker('hint-worker.js?v=303',{type:'module'});
       const worker=pendingAnswer;
       worker.onmessage=e=>{if(worker===pendingAnswer)show(e.data)};
       worker.onerror=e=>{e.preventDefault();if(worker===pendingAnswer)local()};
@@ -505,6 +505,7 @@ document.addEventListener('visibilitychange',updateCountdown);
 async function results(key,archive,now=null){
   if(renew()||!available(key)||!archive?.record)return;
   if(sheet.open)sheet.close();
+  peek(false);
   const current=now?.finish||archive.record,first=archive.record,again=!!now?.replay;
   const info=visibleResult={key,file:{record:first,first:again}};
   $('first').hidden=!again;
@@ -532,15 +533,26 @@ async function results(key,archive,now=null){
   }catch{}finally{if(visibleResult===info)$('share').disabled=false}
 }
 $('share').onclick=()=>share(visibleResult.key,visibleResult.file,open);
+// See board, as in the game: the card steps aside for a look at the finished board, and Result brings it back.
+let peeking=false;
+function peek(on){
+  if(peeking===on)return;
+  peeking=on;$('actions').classList.toggle('peek',on);$('see-result').hidden=!on
+}
+$('see-board').onclick=()=>{peek(true);result.close();pause();$('see-result').focus({preventScroll:true})};
+$('see-result').onclick=()=>{
+  if(renew())return;
+  peek(false);result.showModal();updateCountdown();$('card').focus({preventScroll:true});pause()
+};
 $('newday').onclick=()=>{if(run)run.late=false;renew()};
 $('get-app').onclick=()=>{
   const panel=open('app','Coming soon');
-  panel.innerHTML='<img class="app-ollie" src="img/ollie0.png?v=300" alt=""><p>The full app will include 150 levels, Endless mode and a weekly Challenge. Until then, a new Daily opens here at midnight.</p>'
+  panel.innerHTML='<img class="app-ollie" src="img/ollie0.png?v=303" alt=""><p>The full app will include 150 levels, Endless mode and a weekly Challenge. Until then, a new Daily opens here at midnight.</p>'
 };
 // Older browsers may ignore closedby or send a non-cancelable close request.
 result.addEventListener('cancel',e=>e.preventDefault());
 result.addEventListener('close',()=>{
-  if(!result.open&&visibleResult&&run?.done&&!renew()){
+  if(!result.open&&!peeking&&visibleResult&&run?.done&&!renew()){
     result.showModal();
     $('card').focus({preventScroll:true})
   }
@@ -549,6 +561,7 @@ result.addEventListener('close',()=>{
 document.addEventListener('keydown',e=>{
   if(sheet.open||result.open||cards.open||e.defaultPrevented||!run)return;
   const k=e.key.length===1?e.key.toLowerCase():e.key,held=e.metaKey||e.ctrlKey;
+  if(k==='Escape'&&peeking){e.preventDefault();return $('see-result').click()}
   if(k==='Escape'&&!$('hint').hidden)dismiss();
   if(e.altKey||held&&k!=='z'&&k!=='y')return;
   const tool=k==='z'?e.shiftKey?'redo':'undo':{y:'redo',c:'clear',h:'clue','?':'learn'}[k];

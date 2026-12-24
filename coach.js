@@ -1,4 +1,4 @@
-import {pieceCanvas} from './illustration.js?v=300';
+import {pieceCanvas} from './illustration.js?v=303';
 
 // The game's own cards. The first time a day brings a piece, a card in the middle of the screen names it,
 // as on the game's path. How to play holds the same words. A first visit starts with a little lesson (lesson.js).
@@ -7,7 +7,7 @@ const RULES=[['Eat all the jam and avoid empty jars','Each number is how many sc
   ['Fill every square','Tap again to flip, once more to clear. Or swipe diagonally.'],['Don’t make a loop']];
 const PIECES=[
  ['flies','fly0','Fireflies','Light bounces off octopi! Lead it home to its flower.'],
- ['hearts','heart0','Sweethearts','These two belong together. Put both hearts on one octopus!'],
+ ['hearts','heart0','Sweethearts','Join each pair of matching hearts on one octopus.'],
  ['holes','hole0','Burrows','Octopi go in one burrow and out the matching one! Watch for loops.'],
  ['clouds','cloud','Grumps','Grumps don’t get along, so keep them on different octopi!'],
  ['tags','tag3help','Name tags','The number on a name tag is how many squares its octopus fills. No more, no less!']

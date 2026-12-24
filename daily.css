@@ -58,7 +58,7 @@ main,.startup{position:relative;width:100%;height:100%;height:100dvh}
 dialog{border:0;border-radius:28px;background:var(--sheet);color:var(--ink);position:relative;overflow:hidden;
  box-shadow:inset 0 3px var(--trim),0 0 0 1.7px var(--rim),0 3px 0 1.5px #26132e33}
 .sheet-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.actions{display:flex;gap:12px;width:100%;justify-content:center}
+.actions{display:flex;flex-wrap:wrap;gap:12px;width:100%;justify-content:center}
 .actions button{flex:1;min-width:0;min-height:54px;padding-inline:7px;font-size:1.08rem}
 #playfield{
  display:grid;grid-template-rows:auto minmax(0,1fr) auto;justify-items:center;
@@ -144,6 +144,9 @@ dialog::backdrop{background:#1513328c;backdrop-filter:blur(3px)}
 :root[data-theme=dark] #countdown{color:#83e8de}
 #result .actions button{font-size:clamp(.9rem,4.2vw,1.1rem);padding-inline:4px;gap:6px}
 #result .actions button .icon{width:24px}
+/* Share and the app side by side, a look at the board under them. */
+#result .actions button{flex:1 1 40%}
+#result .actions #see-board{flex:0 1 auto;min-height:46px;padding-inline:20px}
 #get-app img{width:30px;height:30px}
 #sheet[data-panel=app] #content{text-align:center}
 .app-ollie{width:min(36vw,140px);margin:auto}
@@ -179,7 +182,8 @@ dialog::backdrop{background:#1513328c;backdrop-filter:blur(3px)}
  #unlock{font-size:.82rem;gap:4px;padding:8px 2px 10px;flex-wrap:wrap}
  #unlock .icon{width:17px;height:17px}
  #first{font-size:.78rem;padding:3px 4px}
- #result .actions button{min-height:46px;font-size:.95rem}
+ #result .actions{flex-wrap:nowrap}
+ #result .actions button,#result .actions #see-board{flex:none;min-height:46px;font-size:.95rem;padding-inline:4px}
  /* Beside the board a hint takes the tools' place too, so it never covers a square. */
  #hint{inset:50% 0 auto auto;translate:0 -50%;width:100%;min-height:0;flex-direction:column;justify-content:center;gap:2px;padding:12px 5px 7px;text-align:center;font-size:clamp(13.5px,4.1vh,16px)}
  #hint #advice{flex:none;width:100%}
@@ -263,7 +267,7 @@ kbd{display:grid;place-items:center;min-width:27px;height:27px;box-sizing:border
 #guide{align-self:end;display:flex;align-items:center;justify-content:center;gap:13px;width:100%;min-height:98px;padding-bottom:8px;pointer-events:none;position:relative;z-index:3}
 #guide[hidden]{display:flex!important;visibility:hidden}
 #playfield:not(.lesson) #guide{display:none!important}
-#guide i{flex:none;width:112px;height:112px;margin:-12px -9px -12px -12px;background:url("img/guide.webp?v=300") 0 0/300% 200%;animation:bob 2.25s ease-in-out infinite alternate,blink 3.9s step-end infinite}
+#guide i{flex:none;width:112px;height:112px;margin:-12px -9px -12px -12px;background:url("img/guide.webp?v=303") 0 0/300% 200%;animation:bob 2.25s ease-in-out infinite alternate,blink 3.9s step-end infinite}
 #guide.happy i{background-position:100% 0;animation:bob 2.25s ease-in-out infinite alternate}
 :root[data-theme=dark] #guide i{background-position-y:100%}
 #guide p{position:relative;min-width:0;max-width:272px;padding:11px 16px 14px;border-radius:21px;background:var(--card);box-shadow:inset 0 -3.1px var(--lip),0 0 0 1.5px var(--rim),var(--drop);font-size:1.125rem;font-weight:800;line-height:1.27;text-align:left;text-wrap:balance}
@@ -278,8 +282,10 @@ kbd{display:grid;place-items:center;min-width:27px;height:27px;box-sizing:border
 @keyframes blink{0%{background-position-x:50%}3.2%{background-position-x:0}}
 @keyframes hello{0%{opacity:.2;transform:translateY(6px) scale(.86)}56%{opacity:1;transform:translateY(-1px) scale(1.035)}100%{transform:none}}
 @keyframes perk{0%,100%{transform:none}42%{transform:translateY(-5px) rotate(-7deg)}73%{transform:rotate(3deg)}}
-#actions.ready>button:not(#begin){display:none}
-#actions #begin{flex-direction:row;font-size:1.125rem}
+#actions.ready>button:not(#begin),#actions.peek>button:not(#see-result){display:none}
+#actions :is(#begin,#see-result){flex-direction:row;font-size:1.125rem}
+#actions #see-result{flex:0 1 220px;margin-inline:auto;gap:8px}
+@media(max-height:565px) and (min-aspect-ratio:6/5){#actions #see-result{flex:none;width:100%;gap:5px;font-size:1rem}}
 @media(max-width:359px),(max-height:670px){
  #guide{min-height:82px;gap:10px;padding-bottom:4px}
  #guide i{width:92px;height:92px;margin:-10px -8px -10px -10px}
