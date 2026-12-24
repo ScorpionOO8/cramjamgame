@@ -1,4 +1,4 @@
-import {makeBoard,many,scoops} from './rules.js?v=294';
+import {makeBoard,many,scoops} from './rules.js?v=295';
 
 // The game's levels 1 and 2 on one board, for somebody who has never played: nine squares, Ollie above the board and one idea
 // per square. Reach a jar, finish it, avoid an empty one. Until those three are right only the glowing square takes a tap, a
@@ -75,7 +75,7 @@ export class Lesson{
       if(V[c]===2||V[c]&&c===1)return this.say('Tap the gold square twice to flip it!',{c});
       if(V[c])return this.say(c?'There’s nothing to eat, so tap again to flip away.':'Tap again to flip the octopus towards the jam!',{c});
       return c===1?this.say('Tap here to help an octopus eat the jar of jam!',{c,hand:true}):
-        this.say(c?'Yum, all gone! What do you do with an empty jar?':'Yum! The 1 means there’s one scoop left. Try to eat it!',{c})
+        this.say(c?'Yum, all gone!\nNow what do you do with an empty jar?':'Yum! The 1 means there’s one scoop left. Try to eat it!',{c})
     }
     const f=this.fixing,r=this.issue(),cue=this.cue,asked=!history&&cue?.ask&&was[MIDDLE]!==V[MIDDLE];
     // Halfway through a flip that takes two taps.
