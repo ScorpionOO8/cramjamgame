@@ -1,5 +1,5 @@
-import {Drawing} from './illustration.js?v=297';
-import {readBoard,jarWhy,scoops,jamFor} from './rules.js?v=297';
+import {Drawing} from './illustration.js?v=300';
+import {readBoard,jarWhy,scoops,jamFor} from './rules.js?v=300';
 
 export class Controls {
   constructor(canvas,B,run,kind,change,tip) {
@@ -174,6 +174,8 @@ export class Controls {
     if(c>=0)return {c};
     return null
   }
+  // As in the game: a swipe may begin beside the squares, on the outer part of a jar at the edge or just off the board.
+  near([x,y]){return [[-.4,0],[.4,0],[0,-.4],[0,.4],[-.3,-.3],[.3,-.3],[-.3,.3],[.3,.3]].some(([a,b])=>this.cell([x+a,y+b])>=0)}
   press(q,hover=false){
     const s=this.drawing.selected;
     if(s?.c===q?.c&&s?.pin===q?.pin&&(!q||s.hover===hover))return;
@@ -220,12 +222,11 @@ export class Controls {
       if(this.run.done)return;
     }
     const q=this.coords(e),back=e.button===2,hit=this.hit(q,back);
-    if(!hit)return;
-    e.preventDefault();
-    if(this.held(hit.c))return;
+    if(!hit&&(back||!this.near(q)))return;
+    if(hit){e.preventDefault();if(this.held(hit.c))return}
     this.targets.setPointerCapture(e.pointerId);
-    this.g={id:e.pointerId,back,start:q,prev:q,anchor:q,cell:this.cell(q),first:this.cell(q),far:0,time:performance.now(),target:hit,drawn:new Map()};
-    this.press(hit)
+    this.g={id:e.pointerId,back,start:q,prev:q,anchor:q,cell:this.cell(q),first:this.cell(q),far:0,time:performance.now(),target:hit,drawn:new Map(),entered:this.cell(q)>=0};
+    if(hit)this.press(hit)
   }
   move(e){
     if(this.run.done)return;
@@ -234,10 +235,15 @@ export class Controls {
     if(e.pointerId!==g.id)return;
     g.far=Math.max(g.far,Math.hypot(q[0]-g.start[0],q[1]-g.start[1]));
     const n=Math.min(120,Math.ceil(Math.hypot(q[0]-g.prev[0],q[1]-g.prev[1])*12));
-    if(g.first>=0)for(let i=1;i<=n;i++){
+    // From outside, only once it has gone too far for a tap on a jar. It is measured from where the finger went down.
+    const out=g.first<0,far=!out||g.far>=.43;
+    for(let i=1;i<=n;i++){
       const pt=q.map((v,j)=>g.prev[j]+(v-g.prev[j])*i/n),c=this.cell(pt);
-      if(c!==g.cell){g.cell=c;g.anchor=pt}
-      if(c<0||g.drawn.has(c)||this.only>=0&&c!==this.only)continue;
+      if(c!==g.cell){
+        g.cell=c;g.anchor=!g.entered&&c>=0&&Math.hypot(pt[0]-g.start[0],pt[1]-g.start[1])<.6?g.start:pt;
+        if(c>=0)g.entered=true
+      }
+      if(c<0||!far||g.drawn.has(c)||this.only>=0&&c!==this.only)continue;
       const dx=pt[0]-g.anchor[0],dy=pt[1]-g.anchor[1],size=Math.hypot(dx,dy);
       if(size>=.31&&Math.min(Math.abs(dx),Math.abs(dy))>=.38*size){
         g.drawn.set(c,dx*dy>0?1:2);
@@ -246,7 +252,7 @@ export class Controls {
       }
     }
     g.prev=q;
-    if(g.far>.22)this.press(g.cell>=0?{c:g.cell}:null)
+    if(g.far>.22&&(g.target||far))this.press(g.cell>=0?{c:g.cell}:null)
   }
   drawPreview(V,drawn){
     const B=this.b;
@@ -256,7 +262,7 @@ export class Controls {
     if(e.pointerId!==this.g?.id)return;
     this.move(e);const g=this.g;this.g=null;
     if(g.drawn.size)this.perform(()=>this.run.play([...g.drawn]));
-    else if(g.far<.32&&(g.target.pin!=null||g.first===g.cell||g.far<.22))this.activate(g.target,g.back);
+    else if(g.far<.32&&(g.target?.pin!=null||g.first===g.cell||g.far<.22))this.activate(g.target,g.back);
     this.press(null)
   }
 }

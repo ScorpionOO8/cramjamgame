@@ -1,12 +1,12 @@
-import {jlCrownAt} from './markers.js?v=297';
-import {hatInk} from './faces.js?v=297';
-import {School} from './creatures.js?v=297';
-import {jars} from './tentacles.js?v=297';
-import {doorPoint} from './rules.js?v=297';
-import {fmtTime,longDate} from './model.js?v=297';
-import {resultPostcard} from './postcard.js?v=297';
-import {titleFor} from './titles.js?v=297';
-import {hand,BEAT} from './hand.js?v=297';
+import {jlCrownAt} from './markers.js?v=300';
+import {hatInk} from './faces.js?v=300';
+import {School} from './creatures.js?v=300';
+import {jars} from './tentacles.js?v=300';
+import {doorPoint} from './rules.js?v=300';
+import {fmtTime,longDate} from './model.js?v=300';
+import {resultPostcard} from './postcard.js?v=300';
+import {titleFor} from './titles.js?v=300';
+import {hand,BEAT} from './hand.js?v=300';
 const ink='#2b203e',tau=Math.PI*2;
 // Match the resting outline at the midpoint of the board critter size range.
 const boardInk=hatInk*.95*.86;
@@ -57,7 +57,7 @@ function stamp(x,name){
 export const dark=()=>document.documentElement.dataset.theme==='dark';
 export async function loadArt(){
   [details,art,icons,pieces,skin,tiles,spoiled,...logos]=await Promise.all([
-    image('details.webp?v=297'),json('img/atlas.json?v=297'),json('img/icons.json?v=297'),image('pieces.webp?v=297'),json('img/cast.json?v=297'),image('cast.webp?v=297'),image('jar-bad.webp?v=297'),image('logo.png'),image('logo-night.png')
+    image('details.webp?v=300'),json('img/atlas.json?v=300'),json('img/icons.json?v=300'),image('pieces.webp?v=300'),json('img/cast.json?v=300'),image('cast.webp?v=300'),image('jar-bad.webp?v=300'),image('logo.png'),image('logo-night.png')
   ]);
   skin.draw=stamp;skin.spoiled=spoiled;
 }
@@ -465,7 +465,7 @@ export function resultInfo(key,record,replay=false){
 }
 export async function card(key,record,again=false){
   const data=resultInfo(key,record,again),m=data.weekly?2:data.party?1:0;
-  const [ollie]=await Promise.all([image('hero'+ +data.night+m+ +data.gold+'.webp?v=297'),document.fonts.ready]);
+  const [ollie]=await Promise.all([image('hero'+ +data.night+m+ +data.gold+'.webp?v=300'),document.fonts.ready]);
   return resultPostcard(data,logos[+data.night],x=>{
     x.drawImage(ollie,100,0,260,228);
     return {hold:data.weekly}
