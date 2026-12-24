@@ -250,14 +250,19 @@ dialog::backdrop{background:#1513328c;backdrop-filter:blur(3px)}
 kbd{display:grid;place-items:center;min-width:27px;height:27px;box-sizing:border-box;padding:0 7px;border-radius:8px;font:700 14px/1 inherit;font-family:inherit;color:#38253e;background:#fff2db;box-shadow:inset 0 0 0 1.5px #b98f86,0 2px 0 #b98f86}
 
 /* The first lesson: Ollie over a little board, as on the game's level 1. */
-#skip{justify-self:start;padding:0 17px 3px;--accent:#ff9f7c}
+/* Skip stands right under the board (the owner, 2026-12-24), in the row the tools end in. On a small phone it steps aside for a hint, which can grow over that spot. */
+#skip{grid-row:4;grid-column:1;align-self:start;margin-top:12px;min-height:0;height:44px;padding:0 24px 3px;border-radius:999px;font-size:1.05rem;font-weight:800;--accent:#ff9f7c;box-shadow:inset 0 -2.65px var(--accent),0 0 0 1.5px var(--rim),var(--drop)}
+.lesson #actions{grid-row:4;grid-column:1}
+/* Without a date on the left the logo keeps its place in the middle. */
+.lesson .game-head h1{grid-column:2}
+.lesson .game-head .icon-group{grid-column:3}
 .lesson{grid-template-rows:auto minmax(max-content,.82fr) minmax(0,auto) minmax(max-content,1fr)!important}
 .lesson #stage{height:min(402px,100vw - 2*var(--side))}
 .lesson #actions{align-self:end}
 #guide{align-self:end;display:flex;align-items:center;justify-content:center;gap:13px;width:100%;min-height:98px;padding-bottom:8px;pointer-events:none;position:relative;z-index:3}
 #guide[hidden],#guide.hush{display:flex!important;visibility:hidden}
 #playfield:not(.lesson) #guide{display:none!important}
-#guide i{flex:none;width:112px;height:112px;margin:-12px -9px -12px -12px;background:url("img/guide.webp?v=288") 0 0/300% 200%;animation:bob 2.25s ease-in-out infinite alternate,blink 3.9s step-end infinite}
+#guide i{flex:none;width:112px;height:112px;margin:-12px -9px -12px -12px;background:url("img/guide.webp?v=289") 0 0/300% 200%;animation:bob 2.25s ease-in-out infinite alternate,blink 3.9s step-end infinite}
 #guide.happy i{background-position:100% 0;animation:bob 2.25s ease-in-out infinite alternate}
 :root[data-theme=dark] #guide i{background-position-y:100%}
 #guide p{position:relative;min-width:0;max-width:272px;padding:11px 16px 14px;border-radius:21px;background:var(--card);box-shadow:inset 0 -3.1px var(--lip),0 0 0 1.5px var(--rim),var(--drop);font-size:1.125rem;font-weight:800;line-height:1.27;text-align:left;text-wrap:balance}
@@ -276,6 +281,8 @@ kbd{display:grid;place-items:center;min-width:27px;height:27px;box-sizing:border
  #guide{min-height:82px;gap:10px;padding-bottom:4px}
  #guide i{width:92px;height:92px;margin:-10px -8px -10px -10px}
  #guide p{font-size:1rem;padding:9px 13px 12px}
+ #skip{margin-top:5px;height:40px}
+ .lesson:has(#hint:not([hidden])) #skip{visibility:hidden}
 }
 @media(max-height:565px) and (min-aspect-ratio:6/5){
  .lesson{--say:clamp(122px,22vw,150px);grid-template-columns:min(16vw,135px) minmax(var(--say),1fr) auto clamp(104px,14vw,116px)!important;grid-template-rows:1fr!important}
@@ -284,5 +291,11 @@ kbd{display:grid;place-items:center;min-width:27px;height:27px;box-sizing:border
  #guide{flex-direction:column;align-self:center;gap:9px;padding:0 4px}
  #guide p{font-size:clamp(.875rem,2.3vw,1rem);padding:8px 11px 11px}
  #guide svg{left:calc(50% - 5px);top:-16px;transform:rotate(90deg)}
- #skip{justify-self:center;order:0}
+ /* Held sideways the board is as tall as the screen, so Skip stands under Help. */
+ .lesson .game-head{grid-area:1/1;padding-bottom:53px}
+ .lesson #guide{grid-area:1/2}
+ .lesson #stage{grid-area:1/3}
+ .lesson #actions{grid-row:1;grid-column:4}
+ .lesson:has(#hint:not([hidden])) #skip{visibility:visible}
+ #skip{grid-row:1;grid-column:1;align-self:center;margin:0;height:39px;padding:0 17px 3px;translate:0 58px}
 }
