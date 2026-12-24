@@ -1,4 +1,4 @@
-import {makeBoard,many,scoops} from './rules.js?v=286';
+import {makeBoard,many,scoops} from './rules.js?v=288';
 
 // The game's levels 1 and 2 on one board, for somebody who has never played: nine squares, Ollie above the board and one idea
 // per square. Reach a jar, finish it, avoid an empty one. Until those three are right only the glowing square takes a tap, a
