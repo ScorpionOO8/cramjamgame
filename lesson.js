@@ -1,4 +1,4 @@
-import {makeBoard,many,scoops} from './rules.js?v=290';
+import {makeBoard,many,scoops} from './rules.js?v=294';
 
 // The game's levels 1 and 2 on one board, for somebody who has never played: nine squares, Ollie above the board and one idea
 // per square. Reach a jar, finish it, avoid an empty one. Until those three are right only the glowing square takes a tap, a
@@ -8,14 +8,13 @@ import {makeBoard,many,scoops} from './rules.js?v=290';
 const SOL=[2,1,2,2,2,1,1,2,1],FIRST=[1,0,2],MIDDLE=4,LOOP=[3,6,7];
 export const lessonBoard=()=>makeBoard({jars:'.2.....02..1.201',width:3,palette:0,par:99,artSeed:10},
   {mask:'111111111'});
-const YUM=['Yum, one scoop eaten! The number shows how many are left.','Yum, last scoop! Now this jar is empty.'];
 
 export class Lesson{
-  // el holds Ollie and his words, bubble is the page's word beside a jar, say reads a line out, won is called after the last hop.
-  constructor({run,controls,el,bubble,announce,won}){
-    Object.assign(this,{run,controls,el,bubble,announce,won});
+  // el holds Ollie and his words, announce reads a line out, won is called after the last hop.
+  constructor({run,controls,el,announce,won}){
+    Object.assign(this,{run,controls,el,announce,won});
     el.innerHTML='<i aria-hidden="true"></i><p aria-hidden="true"><svg viewBox="0 0 11 22" width="11" height="22"><path d="M12 1.5C8 7 5 10 1 11C5 12 8 15 12 20.5"/></svg><span></span></p>';
-    this.old=this.V.slice();this.recent=[];this.told=0;this.yum=0;this.timer=0;
+    this.old=this.V.slice();this.recent=[];this.timer=0;
     this.free=this.goal=this.praised=this.looped=false;this.cue=null;
     controls.bump=()=>this.bump();
     this.sizes=new ResizeObserver(()=>this.fit());this.sizes.observe(document.getElementById('playfield'));
@@ -28,7 +27,7 @@ export class Lesson{
   // Only the loop can decide the middle square now.
   get asks(){const V=this.V;return !this.run.done&&!V[MIDDLE]&&LOOP.every(c=>V[c]===SOL[c])&&!V.some((v,c)=>this.wrong(c))}
   wrong(c){return !!this.V[c]&&this.V[c]!==SOL[c]}
-  destroy(){this.sizes.disconnect();clearTimeout(this.timer);clearTimeout(this.yum);this.el.hidden=true;this.el.replaceChildren();this.el.className='';this.controls.only=-1;this.controls.bump=null}
+  destroy(){this.sizes.disconnect();clearTimeout(this.timer);this.el.hidden=true;this.el.replaceChildren();this.el.className='';this.controls.only=-1;this.controls.bump=null}
   wait(ms,f){clearTimeout(this.timer);this.timer=setTimeout(f,ms)}
 
   // c glows, v is the way it goes, jar is the one in trouble, hand taps along.
@@ -62,14 +61,13 @@ export class Lesson{
     const was=this.old,V=this.V,history=kind==='undo'||kind==='redo';
     const edits=this.run.B.cells.filter(c=>V[c]!==was[c]);
     this.old=V.slice();this.recent=[...edits,...this.recent.filter(c=>!edits.includes(c))];
-    clearTimeout(this.timer);this.speakUp();
+    clearTimeout(this.timer);
     // Somebody who has had time to read about the loop doesn't need the rule again at the end.
     if(this.cue?.loop&&performance.now()-this.cue.at>900)this.looped=true;
     if(this.run.done){this.hide();this.controls.only=-1;return}
-    if(!V.some(Boolean)){this.free=this.goal=this.praised=false;this.told=0;this.fixing=null}
+    if(!V.some(Boolean)){this.free=this.goal=this.praised=false;this.fixing=null}
     else if(FIRST.every(c=>V[c]===SOL[c]))this.free=true;
-    this.speak(was,history);
-    if(!history&&!this.cue?.ask)this.scoop(was)
+    this.speak(was,history)
   }
   speak(was,history){
     const c=this.controls.only=this.next,V=this.V;
@@ -77,7 +75,7 @@ export class Lesson{
       if(V[c]===2||V[c]&&c===1)return this.say('Tap the gold square twice to flip it!',{c});
       if(V[c])return this.say(c?'There’s nothing to eat, so tap again to flip away.':'Tap again to flip the octopus towards the jam!',{c});
       return c===1?this.say('Tap here to help an octopus eat the jar of jam!',{c,hand:true}):
-        this.say(c?'What do you do with an empty jar?':'Now try to eat the last scoop!',{c})
+        this.say(c?'Yum, all gone! What do you do with an empty jar?':'Yum! The 1 means there’s one scoop left. Try to eat it!',{c})
     }
     const f=this.fixing,r=this.issue(),cue=this.cue,asked=!history&&cue?.ask&&was[MIDDLE]!==V[MIDDLE];
     // Halfway through a flip that takes two taps.
@@ -125,42 +123,10 @@ export class Lesson{
     const bar=document.querySelector('.game-head').getBoundingClientRect(),top=this.el.nextElementSibling.getBoundingClientRect().top;
     return bar.bottom<=top?bar.bottom+2:8
   }
-  // What a jar's number means, once for a scoop and once for a finished jar. Ollie waits until the bubble has gone.
-  // Without room for it above the jar he says it himself, so it never covers the next square.
-  scoop(was){
-    const {B,view}=this.run,V=this.V;
-    if(view.complete||view.loops.length||view.jars.some(j=>j.left<0||j.bad))return;
-    const ate=view.jars.filter(j=>{
-      const by=B.jars.find(q=>q.p===j.p).around;
-      return by.some(([c,v])=>V[c]===v&&was[c]!==v)&&!by.some(([c])=>this.wrong(c))
-    });
-    const j=!(this.told&1)&&ate.find(j=>j.left)||!(this.told&2)&&ate.find(j=>!j.left);
-    if(!j)return;
-    const last=j.left?0:1;
-    this.el.classList.add('hush');
-    // Let the number drop first. Another tap takes over instead.
-    this.yum=setTimeout(()=>{
-      this.yum=0;
-      if(document.hidden||document.querySelector('dialog[open]'))return this.speakUp();
-      this.told|=1<<last;
-      const at=this.controls.spot({pin:j.p}),ms=last?3400:4600;
-      if(at.y-at.r-10-(last?60:84)>=this.roof)return this.bubble(YUM[last],{pin:j.p},ms);
-      this.el.hidden=false;this.words(YUM[last]);this.el.classList.replace('hush','aside');this.announce(YUM[last]);
-      this.yum=setTimeout(()=>this.speakUp(),ms)
-    },320)
-  }
-  // The bubble has gone, or another tap came.
-  speakUp(){
-    clearTimeout(this.yum);this.yum=0;
-    const el=this.el,aside=el.classList.contains('aside');
-    if(!aside&&!el.classList.contains('hush'))return;
-    el.classList.remove('hush','aside');
-    if(!this.cue)el.hidden=true;else this.words(this.cue.text)
-  }
   // The Hint button speaks for itself. While a square is guided, Ollie is the hint. It never answers his question about the loop.
   hint(){
     if(this.next>=0||this.asks&&this.cue?.ask){this.bump();return true}
-    clearTimeout(this.timer);this.speakUp();this.hide();return false
+    clearTimeout(this.timer);this.hide();return false
   }
   finish(){
     this.say(this.looped?'You did it!':'You did it! Just one more rule: don’t make a loop.',{happy:true});
