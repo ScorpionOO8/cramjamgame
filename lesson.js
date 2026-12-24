@@ -1,4 +1,4 @@
-import {makeBoard,many,scoops} from './rules.js?v=296';
+import {makeBoard,many,scoops} from './rules.js?v=297';
 
 // The game's levels 1 and 2 on one board, for somebody who has never played: nine squares, Ollie above the board and one idea
 // per square. Reach a jar, finish it, avoid an empty one. Until those three are right only the glowing square takes a tap, a
@@ -9,11 +9,19 @@ const SOL=[2,1,2,2,2,1,1,2,1],FIRST=[1,0,2],MIDDLE=4,LOOP=[3,6,7];
 export const lessonBoard=()=>makeBoard({jars:'.2.....02..1.201',width:3,palette:0,par:99,artSeed:10},
   {mask:'111111111'});
 
+// A bubble and its point are one shape: the outline leaves the rim in a curve and comes back to it, and the inside runs
+// through. foot: where it leaves the rim, tip: where it points, both along the edge. First the inside, then the outline.
+// The game draws its bubbles with the same shape.
+export function pointShape(foot,tip){
+  const n=v=>+v.toFixed(2),d=n(foot-10)+' .75C'+n(foot-5)+' .75 '+n(tip-3)+' 8.7 '+n(tip)+' 8.7S'+n(foot+5)+' .75 '+n(foot+10)+' .75';
+  return '<svg width="1" height="1" aria-hidden="true"><path d="M'+n(foot-10)+'-.5V'+d+'V-.5Z"/><path d="M'+d+'"/></svg>'
+}
+
 export class Lesson{
   // el holds Ollie and his words, announce reads a line out, won is called after the last hop.
   constructor({run,controls,el,announce,won}){
     Object.assign(this,{run,controls,el,announce,won});
-    el.innerHTML='<i aria-hidden="true"></i><p aria-hidden="true"><svg viewBox="0 0 11 22" width="11" height="22"><path d="M12 1.5C8 7 5 10 1 11C5 12 8 15 12 20.5"/></svg><span></span></p>';
+    el.innerHTML='<i aria-hidden="true"></i><p aria-hidden="true">'+pointShape(0,0)+'<span></span></p>';
     this.old=this.V.slice();this.recent=[];this.timer=0;
     this.free=this.goal=this.praised=this.looped=false;this.cue=null;
     controls.bump=()=>this.bump();
@@ -51,6 +59,8 @@ export class Lesson{
     const line=Math.max(...[...range.getClientRects()].map(r=>r.width)),box=getComputedStyle(p),h=p.offsetHeight;
     if(line>0)p.style.width=Math.ceil(line+parseFloat(box.paddingLeft)+parseFloat(box.paddingRight))+1+'px';
     if(p.offsetHeight>h)p.style.width='';
+    // A single line leaves less room between the round corners, where the point stands.
+    p.style.borderRadius=Math.min(21,p.offsetHeight/2-11)+'px';
     p.style.animation=''
   }
   hide(){this.cue=null;this.el.hidden=true;this.controls.drawing.show(null)}

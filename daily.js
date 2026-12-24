@@ -1,10 +1,10 @@
-import {loadArt,decorate,json,dark} from './illustration.js?v=296';
-import {makeBoard,readBoard,hintFor,solve,many,scoops,jarOver,jarLeft,tunnel} from './rules.js?v=296';
-import {Run,slot,parseLink,clampWeek,today,longDate,dateLabel,shortDate,iso,weeks,fmtTime} from './model.js?v=296';
-import {Controls} from './controls.js?v=296';
-import {tutorial,Cards,dayPieces} from './coach.js?v=296';
-import {Lesson,lessonBoard} from './lesson.js?v=296';
-import {share,prepare,picture,caption} from './share.js?v=296';
+import {loadArt,decorate,json,dark} from './illustration.js?v=297';
+import {makeBoard,readBoard,hintFor,solve,many,scoops,jarOver,jarLeft,tunnel} from './rules.js?v=297';
+import {Run,slot,parseLink,clampWeek,today,longDate,dateLabel,shortDate,iso,weeks,fmtTime} from './model.js?v=297';
+import {Controls} from './controls.js?v=297';
+import {tutorial,Cards,dayPieces} from './coach.js?v=297';
+import {Lesson,lessonBoard,pointShape} from './lesson.js?v=297';
+import {share,prepare,picture,caption} from './share.js?v=297';
 
 const $=id=>document.getElementById(id);
 const sheet=$('sheet'),result=$('result'),playfield=$('playfield');
@@ -67,7 +67,7 @@ function notify(message,ms=2600) {
 const places=[0,1,2,3,4,5,6,3,0,1,2,5,6,0,4,3,4,2,6,1],views=[1,2,1,2,1,1,2,0,2,1,0,2,2];
 function landscape(){
   const n=+iso(calendarDate).replaceAll('-',''),k=n%20;
-  $('country').style.backgroundImage='url("img/scene'+places[k]+(k<7?n%3:views[k-7])+Number(dark())+Number(wide.matches)+'.webp?v=296")';
+  $('country').style.backgroundImage='url("img/scene'+places[k]+(k<7?n%3:views[k-7])+Number(dark())+Number(wide.matches)+'.webp?v=297")';
 }
 function appearance(){
   const night=prefs.theme==='dark'||prefs.theme==='system'&&systemTheme.matches;
@@ -102,7 +102,7 @@ function available(key){return !!key&&!key.weekly&&key.i===calendarDate}
 async function loadWeek(w){
   if(w!==clampWeek(calendarDate))throw new RangeError('Not the current week');
   if(!cache.has(w)){
-    const url='weeks/'+iso(w*7).replaceAll('-','')+'.json?v=296';
+    const url='weeks/'+iso(w*7).replaceAll('-','')+'.json?v=297';
     cache.set(w,json(url).catch(e=>{cache.delete(w);throw e}))
   }
   return cache.get(w)
@@ -262,7 +262,7 @@ function bubble(text,q,ms=4200,spots=[]){
   if(!controls||!q)return;
   if(!bubbleEl){
     bubbleEl=document.createElement('div');bubbleEl.id='nudge';bubbleEl.hidden=true;bubbleEl.setAttribute('aria-hidden','true');
-    bubbleEl.innerHTML='<span></span><svg viewBox="0 0 20 11" width="20" height="11"><path d="M2 .5L10 9.2 18 .5"/></svg>';
+    bubbleEl.innerHTML='<span></span>'+pointShape(40,40);
     document.body.append(bubbleEl)
   }
   const at=controls.spot(q),el=bubbleEl,pad=10,stage=$('stage').getBoundingClientRect();
@@ -289,7 +289,9 @@ function bubble(text,q,ms=4200,spots=[]){
     [top,below]=best.o;left=best.at
   }
   el.classList.toggle('below',below);el.classList.toggle('loose',loose);
-  el.style.left=left+'px';el.style.top=top+'px';el.style.setProperty('--tx',Math.max(20,Math.min(w-20,x-left))+'px');
+  left=Math.round(left);el.style.left=left+'px';el.style.top=Math.round(top)+'px';
+  // Near an end the point leans over, so its foot never lies on the round corner.
+  const end=m=>Math.max(m,Math.min(w-m,x-left));el.style.setProperty('--tx',end(18)+'px');el.querySelector('svg').outerHTML=pointShape(end(28),end(18));
   void el.offsetHeight;el.style.animation='';
   $('announce').textContent=text;
   clearTimeout(bubbleTimer);bubbleTimer=setTimeout(hideBubble,ms)
@@ -419,7 +421,7 @@ function suggest(){
     const local=()=>{if(start===run&&!run.done)show(solve(run.B))};
     if(!window.Worker)return local();
     try{
-      pendingAnswer=new Worker('hint-worker.js?v=296',{type:'module'});
+      pendingAnswer=new Worker('hint-worker.js?v=297',{type:'module'});
       const worker=pendingAnswer;
       worker.onmessage=e=>{if(worker===pendingAnswer)show(e.data)};
       worker.onerror=e=>{e.preventDefault();if(worker===pendingAnswer)local()};
@@ -533,7 +535,7 @@ $('share').onclick=()=>share(visibleResult.key,visibleResult.file,open);
 $('newday').onclick=()=>{if(run)run.late=false;renew()};
 $('get-app').onclick=()=>{
   const panel=open('app','Coming soon');
-  panel.innerHTML='<img class="app-ollie" src="img/ollie0.png?v=296" alt=""><p>The full app will include 150 levels, Endless mode and a weekly Challenge. Until then, a new Daily opens here at midnight.</p>'
+  panel.innerHTML='<img class="app-ollie" src="img/ollie0.png?v=297" alt=""><p>The full app will include 150 levels, Endless mode and a weekly Challenge. Until then, a new Daily opens here at midnight.</p>'
 };
 // Older browsers may ignore closedby or send a non-cancelable close request.
 result.addEventListener('cancel',e=>e.preventDefault());
