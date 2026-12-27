@@ -1,11 +1,11 @@
-import {loadArt,decorate,json,dark} from './illustration.js?v=356';
-import {makeBoard,readBoard,hintFor,solve,many,scoops,jarOver,jarLeft,tunnel} from './rules.js?v=356';
-import {Run,slot,parseLink,clampWeek,today,longDate,dateLabel,shortDate,iso,weeks,fmtTime} from './model.js?v=356';
-import {Controls} from './controls.js?v=356';
-import {pageLink,tutorial,Cards,dayPieces} from './coach.js?v=356';
-import {Lesson,lessonBoard,pointShape} from './lesson.js?v=356';
-import {share,prepare,picture,caption} from './share.js?v=356';
-import {Scores} from './scores.js?v=356';
+import {loadArt,decorate,json,dark} from './illustration.js?v=357';
+import {makeBoard,readBoard,hintFor,solve,many,scoops,jarOver,jarLeft,tunnel} from './rules.js?v=357';
+import {Run,slot,parseLink,clampWeek,today,longDate,dateLabel,shortDate,iso,weeks,fmtTime} from './model.js?v=357';
+import {Controls} from './controls.js?v=357';
+import {pageLink,tutorial,Cards,dayPieces} from './coach.js?v=357';
+import {Lesson,lessonBoard,pointShape} from './lesson.js?v=357';
+import {share,prepare,picture,caption} from './share.js?v=357';
+import {Scores} from './scores.js?v=357';
 
 const $=id=>document.getElementById(id);
 const sheet=$('sheet'),result=$('result'),playfield=$('playfield');
@@ -69,40 +69,32 @@ const places=[0,1,2,3,4,5,6,3,0,1,2,5,6,0,4,3,4,2,6,1],views=[1,2,1,2,1,1,2,0,2,
 let scene=null;   // (the picture itself, to read its colors)
 function landscape(){
   const n=+iso(calendarDate).replaceAll('-',''),k=n%20;
-  const url='img/scene'+places[k]+(k<7?n%3:views[k-7])+Number(dark())+Number(wide.matches)+'.webp?v=356';
+  const url='img/scene'+places[k]+(k<7?n%3:views[k-7])+Number(dark())+Number(wide.matches)+'.webp?v=357';
   $('country').style.backgroundImage='url("'+url+'")';
   const im=new Image();im.src=url;scene=im;im.decode().then(()=>{if(scene===im)edges()}).catch(()=>{})
 }
-// Safari's bars above and below the page continue the scene: the sky's color above, the ground's below. A new pair of strips every time,
-// because Safari looks at a strip's color only when it is new.
-let edged='';
-const bars=CSS.supports('-webkit-touch-callout','none');   // (only where there are such bars: iPhone and iPad)
-const full=bars&&new URLSearchParams(location.search).has('full');   // (on trial: see daily.css)
-if(full){
-  document.documentElement.dataset.full='';
+// iPhone and iPad: the page stands a little way down, so the scene goes on behind Safari's bars (see data-bars in daily.css).
+const bars=CSS.supports('-webkit-touch-callout','none');
+if(bars){
+  document.documentElement.dataset.bars='';
   const stand=()=>{const at=parseInt(getComputedStyle(document.documentElement).getPropertyValue('--over'));if(Math.abs(scrollY-at)>.5)window.scrollTo(0,at)};
   for(const e of ['load','scroll','resize','pageshow','orientationchange'])window.addEventListener(e,stand);
   stand();setTimeout(stand,300)
 }
-if(bars)document.documentElement.dataset.bars='';
+// What a browser colors by itself round the page takes the color of the scene's upper edge.
 function edges(){
   const im=scene;if(!im?.naturalWidth)return;
-  const c=document.createElement('canvas'),n=c.width=90,x=c.getContext('2d',{willReadFrequently:true});c.height=2;
-  // what the page shows of the picture: it covers the page, held in the middle
-  const w=innerWidth,h=innerHeight,k=Math.max(w/im.naturalWidth,h/im.naturalHeight),left=(im.naturalWidth-w/k)/2,top=(im.naturalHeight-h/k)/2;
-  x.drawImage(im,left,top,w/k,5/k,0,0,n,1);x.drawImage(im,left,top+(h-5)/k,w/k,5/k,0,1,n,1);
-  x.fillStyle=getComputedStyle($('country'),'::after').backgroundColor;x.fillRect(0,0,n,2);
-  const color=[0,1].map(row=>{
-    // the color most of the edge has, not a mix of trees and sky
-    const d=x.getImageData(0,row,n,1).data,p=Array.from({length:n},(_,i)=>[d[4*i],d[4*i+1],d[4*i+2]]);let best=[];
-    for(const a of p){const near=p.filter(b=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])<34);if(near.length>best.length)best=near}
-    return '#'+[0,1,2].map(i=>Math.round(best.reduce((s,q)=>s+q[i],0)/best.length).toString(16).padStart(2,'0')).join('')
-  });
-  if(edged===color.join())return;edged=color.join();
-  const root=document.documentElement.style;root.setProperty('--above',color[0]);root.setProperty('--below',color[1]);
-  for(const m of document.querySelectorAll('meta[name=theme-color]'))m.content=color[0];
-  for(const old of document.querySelectorAll('.edge'))old.remove();
-  if(bars&&!full)for(const side of ['above','below']){const el=document.createElement('i');el.className='edge '+side;el.setAttribute('aria-hidden','true');document.body.append(el)}
+  const c=document.createElement('canvas'),n=c.width=90,x=c.getContext('2d',{willReadFrequently:true});c.height=1;
+  // what the page shows of the picture: it covers its box, held in the middle
+  const {width:w,height:h}=$('country').getBoundingClientRect(),k=Math.max(w/im.naturalWidth,h/im.naturalHeight);
+  x.drawImage(im,(im.naturalWidth-w/k)/2,(im.naturalHeight-h/k)/2,w/k,5/k,0,0,n,1);
+  x.fillStyle=getComputedStyle($('country'),'::after').backgroundColor;x.fillRect(0,0,n,1);
+  // the color most of the edge has, not a mix of trees and sky
+  const d=x.getImageData(0,0,n,1).data,p=Array.from({length:n},(_,i)=>[d[4*i],d[4*i+1],d[4*i+2]]);let best=[];
+  for(const a of p){const near=p.filter(b=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])<34);if(near.length>best.length)best=near}
+  const color='#'+[0,1,2].map(i=>Math.round(best.reduce((s,q)=>s+q[i],0)/best.length).toString(16).padStart(2,'0')).join('');
+  document.documentElement.style.setProperty('--above',color);
+  for(const m of document.querySelectorAll('meta[name=theme-color]'))m.content=color
 }
 window.addEventListener('resize',edges);
 function appearance(){
@@ -137,7 +129,7 @@ function available(key){return !!key&&!key.weekly&&key.i===calendarDate}
 async function loadWeek(w){
   if(w!==clampWeek(calendarDate))throw new RangeError('Not the current week');
   if(!cache.has(w)){
-    const url='weeks/'+iso(w*7).replaceAll('-','')+'.json?v=356';
+    const url='weeks/'+iso(w*7).replaceAll('-','')+'.json?v=357';
     cache.set(w,json(url).catch(e=>{cache.delete(w);throw e}))
   }
   return cache.get(w)
@@ -459,7 +451,7 @@ function suggest(){
     const local=()=>{if(start===run&&!run.done)show(solve(run.B))};
     if(!window.Worker)return local();
     try{
-      pendingAnswer=new Worker('hint-worker.js?v=356',{type:'module'});
+      pendingAnswer=new Worker('hint-worker.js?v=357',{type:'module'});
       const worker=pendingAnswer;
       worker.onmessage=e=>{if(worker===pendingAnswer)show(e.data)};
       worker.onerror=e=>{e.preventDefault();if(worker===pendingAnswer)local()};
@@ -607,7 +599,7 @@ $('see-result').onclick=()=>{
 $('newday').onclick=()=>{if(run)run.late=false;renew()};
 $('get-app').onclick=()=>{
   const panel=open('app','Coming soon');
-  panel.innerHTML='<img class="app-ollie" src="img/ollie0.png?v=356" alt=""><p>The full app will include 150 levels, Endless mode and a weekly Challenge. Until then, a new Daily opens here at midnight.</p>'
+  panel.innerHTML='<img class="app-ollie" src="img/ollie0.png?v=357" alt=""><p>The full app will include 150 levels, Endless mode and a weekly Challenge. Until then, a new Daily opens here at midnight.</p>'
 };
 // Older browsers may ignore closedby or send a non-cancelable close request.
 result.addEventListener('cancel',e=>e.preventDefault());
@@ -632,7 +624,7 @@ document.addEventListener('keydown',e=>{
 });
 function route(){
   calendarDate=today();
-  const key=parseLink(full?'':location.search);
+  const key=parseLink(location.search);
   return enter({redirected:key!==null&&!available(key)})
 }
 window.addEventListener('popstate',()=>{if(loaded&&!lesson)route()});

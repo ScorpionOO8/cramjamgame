@@ -53,20 +53,17 @@ button:disabled .icon{filter:grayscale(1);opacity:.6}
 /* The game lays the same soft shade over its scenery, so the board stands out. */
 #country::after{content:"";position:absolute;inset:0;background:#43455e26}
 :root[data-theme=dark] #country::after{background:#17234034}
-/* Safari colors its bars like whatever is fixed at the edge of the page, so there the scene ends in its own color (edges in daily.js).
-   It looks 4 px inside the page and wants more than 10 px of height, most of which lies outside. */
-:root[data-bars]{--top:max(14px,env(safe-area-inset-top))}   /* (so the logo starts below the strip) */
-.edge{position:fixed;left:0;right:0;height:14px;z-index:40;pointer-events:none}
-.edge.above{top:-9px;background:var(--above)}
-.edge.below{bottom:-9px;background:var(--below)}
-@media(min-width:600px),(orientation:landscape){.edge.below{display:none}}
-/* On trial (?full): no strips, the scene itself goes on behind the bars. The page is longer than the screen and stands a little way down,
-   so there is picture above and below it, as on any page that scrolls. */
-:root[data-full]{height:auto;--over:80px;--under:130px}
-:root[data-full] body{position:relative;top:var(--over);height:100vh;height:100dvh;overflow:visible}
-:root[data-full] dialog{position:fixed}
-:root[data-full] dialog::backdrop{inset:-130px 0}
-:root[data-full] #country{inset:calc(-1*var(--over)) 0 auto;height:calc(100vh + var(--over) + var(--under));height:calc(100dvh + var(--over) + var(--under))}
+/* On an iPhone or iPad the scene goes on behind Safari's bars, as on any page that scrolls: the page is longer than the screen and stands a little
+   way down (stand in daily.js), so there is picture above and below it.
+   Safari colors a bar like whatever is fixed 4 px inside that edge. So nothing fixed may be there: a pop-up's own backdrop keeps clear of the edges
+   and stays empty (it only catches the tap beside the pop-up), and #shade, a part of the page, does the dimming, behind the bars too. */
+#shade{display:none;position:absolute;z-index:30;inset:0;pointer-events:none}
+:root[data-bars]{height:auto;--over:120px;--under:110px;--top:max(14px,env(safe-area-inset-top))}
+:root[data-bars] body{position:relative;top:var(--over);height:100vh;height:100dvh;overflow:visible}
+:root[data-bars] #country{inset:calc(-1*var(--over)) 0 auto;height:calc(100vh + var(--over) + var(--under));height:calc(100dvh + var(--over) + var(--under))}
+:root[data-bars] dialog{position:fixed}
+:root[data-bars] #shade,:root[data-bars] #jcard .jc-dim{inset:calc(-1*var(--over)) 0 calc(-1*var(--under))}
+:root[data-bars] #jcard{position:absolute}
 main,.startup{position:relative;width:100%;height:100%;height:100dvh}
 .startup{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:16px}
 .startup img{width:min(230px,60vw)}
@@ -115,6 +112,7 @@ dialog{border:0;border-radius:28px;background:var(--sheet);color:var(--ink);posi
 #hint #dismiss .icon{width:26px;height:26px;stroke:currentColor;stroke-width:3}
 dialog{padding:0;margin:auto;width:min(94vw,466px);max-width:100vw;max-height:calc(100dvh - var(--top) - var(--bottom));overscroll-behavior:contain}
 dialog::backdrop{background:#1513328c;backdrop-filter:blur(3px)}
+:root[data-bars]:has(#sheet[open]) #shade{background:#1513328c;backdrop-filter:blur(3px)}
 #sheet[open]{display:flex;flex-direction:column}
 .sheet-head{padding:20px 20px 12px;flex-shrink:0}
 #close{min-height:39px;padding:5px 12px 8px;border-radius:16px;box-shadow:inset 0 -2.6px var(--lip),0 0 0 1.5px var(--rim),0 2px 0 1.3px #30132e21}
@@ -145,6 +143,12 @@ dialog::backdrop{background:#1513328c;backdrop-filter:blur(3px)}
 #result{background:none;box-shadow:none;border-radius:0;overflow:visible;width:min(90vw,420px,calc(100dvh - var(--top) - var(--bottom) - 170px))}
 #result[open]{display:flex;flex-direction:column;align-items:center;gap:16px}
 #result::backdrop{background:#18132f87;backdrop-filter:blur(5px)}
+:root[data-bars]:has(#result[open]) #shade{background:#18132f87;backdrop-filter:blur(5px)}
+:root[data-bars]:has(dialog[open]) #shade{display:block}
+:root[data-bars] :is(#sheet,#result)::backdrop{inset:24px 0;background:none;backdrop-filter:none}
+/* (a pop-up over the result: the result goes dim with the page) */
+:root[data-bars]:has(#sheet[open]):has(#result[open]) #shade{background:#16132fc8}
+:root[data-bars]:has(#sheet[open]) #result{filter:blur(3px) brightness(.5)}
 /* The result card: the same thin outline on its frame and the line above the countdown. */
 .postcard{width:100%;border-radius:28px;overflow:hidden;box-shadow:0 0 0 1.7px var(--rim),0 4px 0 1.5px #26132e33;background:var(--card)}
 #card:focus,#sheet-title:focus{outline:0}
@@ -301,7 +305,7 @@ kbd{display:grid;place-items:center;min-width:27px;height:27px;box-sizing:border
 #guide{align-self:end;display:flex;align-items:center;justify-content:center;gap:13px;width:100%;min-height:98px;padding-bottom:8px;pointer-events:none;position:relative;z-index:3}
 #guide[hidden]{display:flex!important;visibility:hidden}
 #playfield:not(.lesson) #guide{display:none!important}
-#guide i{flex:none;width:112px;height:112px;margin:-12px -9px -12px -12px;background:url("img/guide.webp?v=356") 0 0/300% 200%;animation:bob 2.25s ease-in-out infinite alternate,blink 3.9s step-end infinite}
+#guide i{flex:none;width:112px;height:112px;margin:-12px -9px -12px -12px;background:url("img/guide.webp?v=357") 0 0/300% 200%;animation:bob 2.25s ease-in-out infinite alternate,blink 3.9s step-end infinite}
 #guide.happy i{background-position:100% 0;animation:bob 2.25s ease-in-out infinite alternate}
 :root[data-theme=dark] #guide i{background-position-y:100%}
 #guide p{position:relative;min-width:0;max-width:272px;padding:11px 16px 14px;border-radius:21px;background:var(--card);box-shadow:inset 0 -3.1px var(--lip),0 0 0 1.5px var(--rim),var(--drop);font-size:1.125rem;font-weight:800;line-height:1.27;text-align:left;text-wrap:balance}
