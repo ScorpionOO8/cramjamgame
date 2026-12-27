@@ -1,12 +1,12 @@
-import {jlCrownAt} from './markers.js?v=360';
-import {hatInk} from './faces.js?v=360';
-import {School} from './creatures.js?v=360';
-import {jars} from './tentacles.js?v=360';
-import {doorPoint} from './rules.js?v=360';
-import {fmtTime,longDate} from './model.js?v=360';
-import {resultPostcard} from './postcard.js?v=360';
-import {titleFor} from './titles.js?v=360';
-import {hand,BEAT} from './hand.js?v=360';
+import {jlCrownAt} from './markers.js?v=361';
+import {hatInk} from './faces.js?v=361';
+import {School} from './creatures.js?v=361';
+import {jars} from './tentacles.js?v=361';
+import {doorPoint} from './rules.js?v=361';
+import {fmtTime,longDate} from './model.js?v=361';
+import {resultPostcard} from './postcard.js?v=361';
+import {titleFor} from './titles.js?v=361';
+import {hand,BEAT} from './hand.js?v=361';
 const ink='#2b203e',tau=Math.PI*2;
 // Match the resting outline at the midpoint of the board critter size range.
 const boardInk=hatInk*.95*.86;
@@ -57,7 +57,7 @@ function stamp(x,name){
 export const dark=()=>document.documentElement.dataset.theme==='dark';
 export async function loadArt(){
   [details,art,icons,pieces,skin,tiles,spoiled,...logos]=await Promise.all([
-    image('details.webp?v=360'),json('img/atlas.json?v=360'),json('img/icons.json?v=360'),image('pieces.webp?v=360'),json('img/cast.json?v=360'),image('cast.webp?v=360'),image('jar-bad.webp?v=360'),image('logo.png'),image('logo-night.png')
+    image('details.webp?v=361'),json('img/atlas.json?v=361'),json('img/icons.json?v=361'),image('pieces.webp?v=361'),json('img/cast.json?v=361'),image('cast.webp?v=361'),image('jar-bad.webp?v=361'),image('logo.png'),image('logo-night.png')
   ]);
   skin.draw=stamp;skin.spoiled=spoiled;
 }
@@ -346,7 +346,7 @@ export class Drawing {
       if(!dark()){x.strokeStyle='#50395499';x.lineWidth=5.1;x.stroke()}
       x.strokeStyle=color;x.lineWidth=3.1;x.stroke()
     };
-    const color=H.wrong?'#ff6f87':'#ffd251';
+    const color='#ffd251';
     for(const q of H.rings||[])ring(this.point(q),this.b.holes.flat().includes(q)?41:36,color);
     for(const d of H.doors||[])ring(this.door(d),30,color);
     if(H.pin!=null||this.run.state.values[H.c])return;
@@ -394,14 +394,14 @@ export class Drawing {
     const glow=!H&&this.glow;if(glow)this.drawGlow(x,now);
     if(!H&&selected?.c!=null)touch(selected.c);
     if(!H&&selected?.pin!=null)for(const [c] of r.jars.find(j=>j.p===selected.pin)?.fill||[])touch(c);
-    // A hint tints its squares: gold to fill, rose for one to turn.
+    // A hint tints its squares gold, one to turn too.
     const since=t?now-this.hintAt:1e5;
     (H?.squares||[]).forEach((c,i)=>{
       const [u,v]=this.center(c),q=Math.max(0,Math.min(1,(since-i*55)/260));
       // Pale squares by day need far more color than dark ones by night.
-      x.globalAlpha=(H.wrong?(night?.4:.42):H.pin!=null?(night?.28:.5):(night?.42:.58))*q;rounded(x,u-47.5,v-47.5,95,95,17,H.wrong?'#ff6f87':'#ffd251');
-      // One to turn also gets a line, so the color isn’t the only sign.
-      if(H.wrong){x.globalAlpha=.86*q;rounded(x,u-45.6,v-45.6,91.2,91.2,15.4,null,night?'#ffdce3':'#2a1636',3.4)}
+      x.globalAlpha=(!H.wrong&&H.pin!=null?(night?.28:.5):(night?.42:.58))*q;rounded(x,u-47.5,v-47.5,95,95,17,'#ffd251');
+      // One to turn also gets a line.
+      if(H.wrong){x.globalAlpha=.86*q;rounded(x,u-45.6,v-45.6,91.2,91.2,15.4,null,night?'#fff3b8':'#2a1636',3.4)}
       x.globalAlpha=1
     });
     B.holes.forEach((pair,i)=>{
@@ -467,7 +467,7 @@ export function resultInfo(key,record,replay=false){
 }
 export async function card(key,record,again=false,place=''){
   const data={...resultInfo(key,record,again),comparison:place},m=data.weekly?2:data.party?1:0;
-  const [ollie]=await Promise.all([image('hero'+ +data.night+m+ +data.gold+'.webp?v=360'),document.fonts.ready]);
+  const [ollie]=await Promise.all([image('hero'+ +data.night+m+ +data.gold+'.webp?v=361'),document.fonts.ready]);
   return resultPostcard(data,logos[+data.night],x=>{
     x.drawImage(ollie,100,0,260,228);
     return {hold:data.weekly}

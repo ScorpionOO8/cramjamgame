@@ -186,7 +186,7 @@ export function tunnel(B,V,loop){
 }
 
 // The game's hint lines. A hint names a jar to tap (pin), or one square (c) and which way it goes (v): an empty one gets dots, a
-// wrong one is rose. squares: what it tints. rings and doors: the pieces it talks about. Each line says why, then what to tap.
+// wrong one gets a line too. squares: what it tints. rings and doors: the pieces it talks about. Each line says why, then what to tap.
 const touches=(B,c,p)=>B.edges[c][1].includes(p)||B.edges[c][2].includes(p);
 export function hintFor(B,V,answer) {
   const view=readBoard(B,V),wrong=B.cells.filter(c=>V[c]&&V[c]!==answer[c]);
