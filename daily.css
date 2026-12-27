@@ -162,8 +162,10 @@ dialog::backdrop{background:#1513328c;backdrop-filter:blur(3px)}
 #rank[hidden]{display:none}
 #rank:disabled{color:#14686b;background:var(--card);box-shadow:none}
 :root[data-theme=dark] #rank,:root[data-theme=dark] #rank:disabled{color:#98f1e5}
-#rank .bars{display:flex;align-items:end;gap:.12em;height:.96em}
-#rank .bars i{width:.25em;height:60%;box-sizing:border-box;border:1.3px solid currentColor;border-radius:.12em;background:#52d7c5}
+/* (the same dark outline as the crown above and the clock below: owner, 2026-12-27) */
+#rank .bars{display:flex;align-items:end;height:1.16em}
+#rank .bars i{width:calc(.33em + 1.5px);height:58%;box-sizing:border-box;border:1.5px solid #281b35;border-radius:.17em .17em .1em .1em;background:#52d7c5}
+#rank .bars i+i{margin-left:-1.5px}
 #rank .bars i:nth-child(2){height:100%;background:#ffd364}
 #rank .bars i:last-child{height:77%;background:#ed8daf}
 #rank[data-state=top] .bars{display:none}
@@ -306,7 +308,7 @@ kbd{display:grid;place-items:center;min-width:27px;height:27px;box-sizing:border
 #guide{align-self:end;display:flex;align-items:center;justify-content:center;gap:13px;width:100%;min-height:98px;padding-bottom:8px;pointer-events:none;position:relative;z-index:3}
 #guide[hidden]{display:flex!important;visibility:hidden}
 #playfield:not(.lesson) #guide{display:none!important}
-#guide i{flex:none;width:112px;height:112px;margin:-12px -9px -12px -12px;background:url("img/guide.webp?v=361") 0 0/300% 200%;animation:bob 2.25s ease-in-out infinite alternate,blink 3.9s step-end infinite}
+#guide i{flex:none;width:112px;height:112px;margin:-12px -9px -12px -12px;background:url("img/guide.webp?v=362") 0 0/300% 200%;animation:bob 2.25s ease-in-out infinite alternate,blink 3.9s step-end infinite}
 #guide.happy i{background-position:100% 0;animation:bob 2.25s ease-in-out infinite alternate}
 :root[data-theme=dark] #guide i{background-position-y:100%}
 #guide p{position:relative;min-width:0;max-width:272px;padding:11px 16px 14px;border-radius:21px;background:var(--card);box-shadow:inset 0 -3.1px var(--lip),0 0 0 1.5px var(--rim),var(--drop);font-size:1.125rem;font-weight:800;line-height:1.27;text-align:left;text-wrap:balance}

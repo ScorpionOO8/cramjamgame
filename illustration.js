@@ -1,12 +1,12 @@
-import {jlCrownAt} from './markers.js?v=361';
-import {hatInk} from './faces.js?v=361';
-import {School} from './creatures.js?v=361';
-import {jars} from './tentacles.js?v=361';
-import {doorPoint} from './rules.js?v=361';
-import {fmtTime,longDate} from './model.js?v=361';
-import {resultPostcard} from './postcard.js?v=361';
-import {titleFor} from './titles.js?v=361';
-import {hand,BEAT} from './hand.js?v=361';
+import {jlCrownAt} from './markers.js?v=362';
+import {hatInk} from './faces.js?v=362';
+import {School} from './creatures.js?v=362';
+import {jars} from './tentacles.js?v=362';
+import {doorPoint} from './rules.js?v=362';
+import {fmtTime,longDate} from './model.js?v=362';
+import {resultPostcard} from './postcard.js?v=362';
+import {titleFor} from './titles.js?v=362';
+import {hand,BEAT} from './hand.js?v=362';
 const ink='#2b203e',tau=Math.PI*2;
 // Match the resting outline at the midpoint of the board critter size range.
 const boardInk=hatInk*.95*.86;
@@ -57,7 +57,7 @@ function stamp(x,name){
 export const dark=()=>document.documentElement.dataset.theme==='dark';
 export async function loadArt(){
   [details,art,icons,pieces,skin,tiles,spoiled,...logos]=await Promise.all([
-    image('details.webp?v=361'),json('img/atlas.json?v=361'),json('img/icons.json?v=361'),image('pieces.webp?v=361'),json('img/cast.json?v=361'),image('cast.webp?v=361'),image('jar-bad.webp?v=361'),image('logo.png'),image('logo-night.png')
+    image('details.webp?v=362'),json('img/atlas.json?v=362'),json('img/icons.json?v=362'),image('pieces.webp?v=362'),json('img/cast.json?v=362'),image('cast.webp?v=362'),image('jar-bad.webp?v=362'),image('logo.png'),image('logo-night.png')
   ]);
   skin.draw=stamp;skin.spoiled=spoiled;
 }
@@ -87,6 +87,53 @@ export function pieceCanvas(name,size=42){
   const c=document.createElement('canvas');c.width=c.height=160;c.className='spr';
   c.style.width=size+'px';c.setAttribute('aria-hidden','true');sprite(c.getContext('2d'),name,80,80,160);return c;
 }
+// The visible lower edge of a striped frame goes on with the frame's own colors, a shade darker, as in the game (its jlStriped). Every joint
+// between two colors goes straight down from the rim's own joint, round the corners too. Both surfaces are painted past their edges on a
+// sheet of their own and cut out once: an edge cut twice lets other colors shine through.
+const lips={party:['#cd4577','#d8991f','#2d85cd','#2ba46c','#7555cc'],bonus:['#c93a69','#dfbb97']};
+function stripes(x,path,kind,k){
+  const weight=Math.min(.78,Math.max(.43,.395/k));
+  function band(width,c,dashes=[],phase=0){
+    x.lineWidth=width*weight;x.strokeStyle=c;
+    x.setLineDash(dashes);x.lineDashOffset=phase;x.stroke(path)
+  }
+  x.lineCap='butt';x.lineJoin='round';
+  band(22+Math.min(4,2*boardInk/weight),'#281b35');
+  if(kind==='party'){
+    // Round caps seal the corners. The second pass squares the joins.
+    const colors=['#ff6f9f','#ffcf3f','#4fb4ff','#4fd79a','#a884ff'];
+    for(const cap of ['round','butt']){
+      x.lineCap=cap;
+      colors.forEach((c,i)=>band(22,c,[26,104],-26*i))
+    }
+  }else if(kind==='bonus'){
+    band(22,'#ff5f92');band(22,'#fff2db',[22,22]);
+    band(4,'#ffd6e4',[22,22]);band(4,'#fff2db',[22,22],22)
+  }
+}
+function striped(x,path,p,kind,k,drop){
+  const sheet=document.createElement('canvas'),q=sheet.getContext('2d'),m=x.getTransform(),px=1/m.a,colors=lips[kind],n=colors.length,d=kind==='bonus'?22:26;
+  sheet.width=x.canvas.width;sheet.height=x.canvas.height;
+  const layer=(down,base,paint)=>{
+    q.setTransform(1,0,0,1,0,0);q.globalCompositeOperation='source-over';q.fillStyle=base;q.fillRect(0,0,sheet.width,sheet.height);
+    q.setTransform(m);q.save();paint();q.restore();
+    q.save();q.translate(0,down);q.globalCompositeOperation='destination-in';q.fillStyle='#000';q.fill(path,'evenodd');q.restore();
+    x.save();x.setTransform(1,0,0,1,0,0);x.drawImage(sheet,0,0);x.restore();
+    q.setTransform(1,0,0,1,0,0);q.clearRect(0,0,sheet.width,sheet.height)
+  };
+  layer(drop,colors[0],()=>{
+    q.lineCap='butt';q.lineJoin='round';q.lineWidth=1.5*px;q.translate(0,-px);
+    const steps=Math.ceil((drop+2*px)/px*2);
+    // Each color runs on under the ones after it.
+    for(let i=1;i<n;i++){
+      q.save();q.strokeStyle=colors[i];q.setLineDash([d*(n-i),d*i]);q.lineDashOffset=kind==='bonus'?0:-i*d;
+      for(let y=0;y<=steps;y++){q.stroke(path);q.translate(0,(drop+2*px)/steps)}
+      q.restore()
+    }
+  });
+  layer(0,p.tray,()=>stripes(q,path,kind,k));
+  sheet.width=sheet.height=0
+}
 // Frame dimensions are in hundredths of a tile. Size the bevel and ink
 // from the displayed tile size, independently of the canvas resolution.
 function tray(x,B,p,kind,flip,k){
@@ -108,29 +155,10 @@ function tray(x,B,p,kind,flip,k){
   x.lineWidth=2*Math.min(boardInk,1.85*u);x.strokeStyle='#20152d';
   x.save();x.translate(0,drop);x.stroke(path);x.fillStyle=p.side;x.fill(path,'evenodd');x.restore();
   x.stroke(path);
+  if(lips[kind]){striped(x,path,p,kind,k,drop);x.restore();return}
   x.save();x.translate(0,drop);x.fillStyle=p.side;x.fill(path,'evenodd');x.restore();
   x.fillStyle=p.tray;x.fill(path,'evenodd');
   x.clip(path,'evenodd');x.lineWidth=5.7*u;x.strokeStyle=p.band;x.stroke(path);
-  if(kind){
-    const weight=Math.min(.78,Math.max(.43,.395/k));
-    function band(width,c,dashes=[],phase=0){
-      x.lineWidth=width*weight;x.strokeStyle=c;
-      x.setLineDash(dashes);x.lineDashOffset=phase;x.stroke(path)
-    }
-    x.lineCap='butt';
-    band(22+Math.min(4,2*boardInk/weight),'#281b35');
-    if(kind==='party'){
-      // Round caps seal the corners. The second pass squares the joins.
-      const colors=['#ff6f9f','#ffcf3f','#4fb4ff','#4fd79a','#a884ff'];
-      for(const cap of ['round','butt']){
-        x.lineCap=cap;
-        colors.forEach((c,i)=>band(22,c,[26,104],-26*i))
-      }
-    }else if(kind==='bonus'){
-      band(22,'#ff5f92');band(22,'#fff2db',[22,22]);
-      band(4,'#ffd6e4',[22,22]);band(4,'#fff2db',[22,22],22)
-    }
-  }
   x.restore()
 }
 // One round dot on every corner, in the board's own color, jars included.
@@ -467,7 +495,7 @@ export function resultInfo(key,record,replay=false){
 }
 export async function card(key,record,again=false,place=''){
   const data={...resultInfo(key,record,again),comparison:place},m=data.weekly?2:data.party?1:0;
-  const [ollie]=await Promise.all([image('hero'+ +data.night+m+ +data.gold+'.webp?v=361'),document.fonts.ready]);
+  const [ollie]=await Promise.all([image('hero'+ +data.night+m+ +data.gold+'.webp?v=362'),document.fonts.ready]);
   return resultPostcard(data,logos[+data.night],x=>{
     x.drawImage(ollie,100,0,260,228);
     return {hold:data.weekly}
