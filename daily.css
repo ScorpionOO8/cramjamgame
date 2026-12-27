@@ -60,6 +60,13 @@ button:disabled .icon{filter:grayscale(1);opacity:.6}
 .edge.above{top:-9px;background:var(--above)}
 .edge.below{bottom:-9px;background:var(--below)}
 @media(min-width:600px),(orientation:landscape){.edge.below{display:none}}
+/* On trial (?full): no strips, the scene itself goes on behind the bars. The page is longer than the screen and stands a little way down,
+   so there is picture above and below it, as on any page that scrolls. */
+:root[data-full]{height:auto;--over:80px;--under:130px}
+:root[data-full] body{position:relative;top:var(--over);height:100vh;height:100dvh;overflow:visible}
+:root[data-full] dialog{position:fixed}
+:root[data-full] dialog::backdrop{inset:-130px 0}
+:root[data-full] #country{inset:calc(-1*var(--over)) 0 auto;height:calc(100vh + var(--over) + var(--under));height:calc(100dvh + var(--over) + var(--under))}
 main,.startup{position:relative;width:100%;height:100%;height:100dvh}
 .startup{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:16px}
 .startup img{width:min(230px,60vw)}
@@ -294,7 +301,7 @@ kbd{display:grid;place-items:center;min-width:27px;height:27px;box-sizing:border
 #guide{align-self:end;display:flex;align-items:center;justify-content:center;gap:13px;width:100%;min-height:98px;padding-bottom:8px;pointer-events:none;position:relative;z-index:3}
 #guide[hidden]{display:flex!important;visibility:hidden}
 #playfield:not(.lesson) #guide{display:none!important}
-#guide i{flex:none;width:112px;height:112px;margin:-12px -9px -12px -12px;background:url("img/guide.webp?v=355") 0 0/300% 200%;animation:bob 2.25s ease-in-out infinite alternate,blink 3.9s step-end infinite}
+#guide i{flex:none;width:112px;height:112px;margin:-12px -9px -12px -12px;background:url("img/guide.webp?v=356") 0 0/300% 200%;animation:bob 2.25s ease-in-out infinite alternate,blink 3.9s step-end infinite}
 #guide.happy i{background-position:100% 0;animation:bob 2.25s ease-in-out infinite alternate}
 :root[data-theme=dark] #guide i{background-position-y:100%}
 #guide p{position:relative;min-width:0;max-width:272px;padding:11px 16px 14px;border-radius:21px;background:var(--card);box-shadow:inset 0 -3.1px var(--lip),0 0 0 1.5px var(--rim),var(--drop);font-size:1.125rem;font-weight:800;line-height:1.27;text-align:left;text-wrap:balance}

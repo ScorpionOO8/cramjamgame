@@ -1,11 +1,11 @@
-import {loadArt,decorate,json,dark} from './illustration.js?v=355';
-import {makeBoard,readBoard,hintFor,solve,many,scoops,jarOver,jarLeft,tunnel} from './rules.js?v=355';
-import {Run,slot,parseLink,clampWeek,today,longDate,dateLabel,shortDate,iso,weeks,fmtTime} from './model.js?v=355';
-import {Controls} from './controls.js?v=355';
-import {pageLink,tutorial,Cards,dayPieces} from './coach.js?v=355';
-import {Lesson,lessonBoard,pointShape} from './lesson.js?v=355';
-import {share,prepare,picture,caption} from './share.js?v=355';
-import {Scores} from './scores.js?v=355';
+import {loadArt,decorate,json,dark} from './illustration.js?v=356';
+import {makeBoard,readBoard,hintFor,solve,many,scoops,jarOver,jarLeft,tunnel} from './rules.js?v=356';
+import {Run,slot,parseLink,clampWeek,today,longDate,dateLabel,shortDate,iso,weeks,fmtTime} from './model.js?v=356';
+import {Controls} from './controls.js?v=356';
+import {pageLink,tutorial,Cards,dayPieces} from './coach.js?v=356';
+import {Lesson,lessonBoard,pointShape} from './lesson.js?v=356';
+import {share,prepare,picture,caption} from './share.js?v=356';
+import {Scores} from './scores.js?v=356';
 
 const $=id=>document.getElementById(id);
 const sheet=$('sheet'),result=$('result'),playfield=$('playfield');
@@ -69,7 +69,7 @@ const places=[0,1,2,3,4,5,6,3,0,1,2,5,6,0,4,3,4,2,6,1],views=[1,2,1,2,1,1,2,0,2,
 let scene=null;   // (the picture itself, to read its colors)
 function landscape(){
   const n=+iso(calendarDate).replaceAll('-',''),k=n%20;
-  const url='img/scene'+places[k]+(k<7?n%3:views[k-7])+Number(dark())+Number(wide.matches)+'.webp?v=355';
+  const url='img/scene'+places[k]+(k<7?n%3:views[k-7])+Number(dark())+Number(wide.matches)+'.webp?v=356';
   $('country').style.backgroundImage='url("'+url+'")';
   const im=new Image();im.src=url;scene=im;im.decode().then(()=>{if(scene===im)edges()}).catch(()=>{})
 }
@@ -77,6 +77,13 @@ function landscape(){
 // because Safari looks at a strip's color only when it is new.
 let edged='';
 const bars=CSS.supports('-webkit-touch-callout','none');   // (only where there are such bars: iPhone and iPad)
+const full=bars&&new URLSearchParams(location.search).has('full');   // (on trial: see daily.css)
+if(full){
+  document.documentElement.dataset.full='';
+  const stand=()=>{const at=parseInt(getComputedStyle(document.documentElement).getPropertyValue('--over'));if(Math.abs(scrollY-at)>.5)window.scrollTo(0,at)};
+  for(const e of ['load','scroll','resize','pageshow','orientationchange'])window.addEventListener(e,stand);
+  stand();setTimeout(stand,300)
+}
 if(bars)document.documentElement.dataset.bars='';
 function edges(){
   const im=scene;if(!im?.naturalWidth)return;
@@ -95,7 +102,7 @@ function edges(){
   const root=document.documentElement.style;root.setProperty('--above',color[0]);root.setProperty('--below',color[1]);
   for(const m of document.querySelectorAll('meta[name=theme-color]'))m.content=color[0];
   for(const old of document.querySelectorAll('.edge'))old.remove();
-  if(bars)for(const side of ['above','below']){const el=document.createElement('i');el.className='edge '+side;el.setAttribute('aria-hidden','true');document.body.append(el)}
+  if(bars&&!full)for(const side of ['above','below']){const el=document.createElement('i');el.className='edge '+side;el.setAttribute('aria-hidden','true');document.body.append(el)}
 }
 window.addEventListener('resize',edges);
 function appearance(){
@@ -130,7 +137,7 @@ function available(key){return !!key&&!key.weekly&&key.i===calendarDate}
 async function loadWeek(w){
   if(w!==clampWeek(calendarDate))throw new RangeError('Not the current week');
   if(!cache.has(w)){
-    const url='weeks/'+iso(w*7).replaceAll('-','')+'.json?v=355';
+    const url='weeks/'+iso(w*7).replaceAll('-','')+'.json?v=356';
     cache.set(w,json(url).catch(e=>{cache.delete(w);throw e}))
   }
   return cache.get(w)
@@ -452,7 +459,7 @@ function suggest(){
     const local=()=>{if(start===run&&!run.done)show(solve(run.B))};
     if(!window.Worker)return local();
     try{
-      pendingAnswer=new Worker('hint-worker.js?v=355',{type:'module'});
+      pendingAnswer=new Worker('hint-worker.js?v=356',{type:'module'});
       const worker=pendingAnswer;
       worker.onmessage=e=>{if(worker===pendingAnswer)show(e.data)};
       worker.onerror=e=>{e.preventDefault();if(worker===pendingAnswer)local()};
@@ -600,7 +607,7 @@ $('see-result').onclick=()=>{
 $('newday').onclick=()=>{if(run)run.late=false;renew()};
 $('get-app').onclick=()=>{
   const panel=open('app','Coming soon');
-  panel.innerHTML='<img class="app-ollie" src="img/ollie0.png?v=355" alt=""><p>The full app will include 150 levels, Endless mode and a weekly Challenge. Until then, a new Daily opens here at midnight.</p>'
+  panel.innerHTML='<img class="app-ollie" src="img/ollie0.png?v=356" alt=""><p>The full app will include 150 levels, Endless mode and a weekly Challenge. Until then, a new Daily opens here at midnight.</p>'
 };
 // Older browsers may ignore closedby or send a non-cancelable close request.
 result.addEventListener('cancel',e=>e.preventDefault());
@@ -625,7 +632,7 @@ document.addEventListener('keydown',e=>{
 });
 function route(){
   calendarDate=today();
-  const key=parseLink(location.search);
+  const key=parseLink(full?'':location.search);
   return enter({redirected:key!==null&&!available(key)})
 }
 window.addEventListener('popstate',()=>{if(loaded&&!lesson)route()});
