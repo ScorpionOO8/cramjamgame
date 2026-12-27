@@ -55,6 +55,7 @@ button:disabled .icon{filter:grayscale(1);opacity:.6}
 :root[data-theme=dark] #country::after{background:#17234034}
 /* Safari colors its bars like whatever is fixed at the edge of the page, so there the scene ends in its own color (edges in daily.js).
    It looks 4 px inside the page and wants more than 10 px of height, most of which lies outside. */
+:root[data-bars]{--top:max(14px,env(safe-area-inset-top))}   /* (so the logo starts below the strip) */
 .edge{position:fixed;left:0;right:0;height:14px;z-index:40;pointer-events:none}
 .edge.above{top:-9px;background:var(--above)}
 .edge.below{bottom:-9px;background:var(--below)}
@@ -192,6 +193,7 @@ dialog::backdrop{background:#1513328c;backdrop-filter:blur(3px)}
 }
 @media(max-height:565px) and (min-aspect-ratio:6/5){
  #playfield{grid-template-columns:min(16vw,135px) 1fr clamp(104px,14vw,116px);grid-template-rows:1fr;gap:4px;padding-block:6px}
+ :root[data-bars] #playfield{padding-top:10px} :root[data-bars] #snack{top:10px}
  .game-head{--control:39px;display:flex;flex-direction:column;height:100%;justify-content:center;gap:14px}
  .game-head h1{order:-1;width:min(100%,110px)}
  .game-head .icon-group{flex-wrap:wrap;justify-content:center}
@@ -216,6 +218,7 @@ dialog::backdrop{background:#1513328c;backdrop-filter:blur(3px)}
    resizing the browser bars cannot trigger a loop between two layouts. */
 @media(max-width:540px) and (orientation:portrait) and (min-aspect-ratio:1/2){
  #playfield{padding-top:max(7px,env(safe-area-inset-top));padding-bottom:max(10px,env(safe-area-inset-bottom))}
+ :root[data-bars] #playfield{padding-top:max(11px,env(safe-area-inset-top))}
 }
 #playfield[data-fit=snug]{row-gap:6px}
 :is([data-fit=snug],[data-fit=compact]) .game-head h1{height:52px}
@@ -291,7 +294,7 @@ kbd{display:grid;place-items:center;min-width:27px;height:27px;box-sizing:border
 #guide{align-self:end;display:flex;align-items:center;justify-content:center;gap:13px;width:100%;min-height:98px;padding-bottom:8px;pointer-events:none;position:relative;z-index:3}
 #guide[hidden]{display:flex!important;visibility:hidden}
 #playfield:not(.lesson) #guide{display:none!important}
-#guide i{flex:none;width:112px;height:112px;margin:-12px -9px -12px -12px;background:url("img/guide.webp?v=354") 0 0/300% 200%;animation:bob 2.25s ease-in-out infinite alternate,blink 3.9s step-end infinite}
+#guide i{flex:none;width:112px;height:112px;margin:-12px -9px -12px -12px;background:url("img/guide.webp?v=355") 0 0/300% 200%;animation:bob 2.25s ease-in-out infinite alternate,blink 3.9s step-end infinite}
 #guide.happy i{background-position:100% 0;animation:bob 2.25s ease-in-out infinite alternate}
 :root[data-theme=dark] #guide i{background-position-y:100%}
 #guide p{position:relative;min-width:0;max-width:272px;padding:11px 16px 14px;border-radius:21px;background:var(--card);box-shadow:inset 0 -3.1px var(--lip),0 0 0 1.5px var(--rim),var(--drop);font-size:1.125rem;font-weight:800;line-height:1.27;text-align:left;text-wrap:balance}
@@ -314,12 +317,15 @@ kbd{display:grid;place-items:center;min-width:27px;height:27px;box-sizing:border
  #guide{min-height:82px;gap:10px;padding-bottom:4px}
  #guide i{width:92px;height:92px;margin:-10px -8px -10px -10px}
  #guide p{font-size:1rem;padding:9px 13px 12px}
+ /* the practice board leaves room for Skip and the keys below it */
+ .lesson #stage{height:min(402px,100vw - 2*var(--side),max(150px,100dvh - 291px))}
  #skip{margin-top:5px;height:40px}
  .lesson:has(#hint:not([hidden])) #skip{visibility:hidden}
 }
 @media(max-height:565px) and (min-aspect-ratio:6/5){
  .lesson{--say:clamp(122px,22vw,150px);grid-template-columns:min(16vw,135px) minmax(var(--say),1fr) auto clamp(104px,14vw,116px)!important;grid-template-rows:1fr!important}
  .lesson #stage{height:100%;width:min(100vh - 12px,402px,100vw - min(16vw,135px) - clamp(104px,14vw,116px) - var(--say) - 12px - 2*var(--side))}
+ :root[data-bars] .lesson #stage{width:min(100vh - 16px,402px,100vw - min(16vw,135px) - clamp(104px,14vw,116px) - var(--say) - 12px - 2*var(--side))}
  .lesson #actions{align-self:center}
  #guide{flex-direction:column;align-self:center;gap:9px;padding:0 4px}
  #guide p{font-size:clamp(.875rem,2.3vw,1rem);padding:8px 11px 11px}

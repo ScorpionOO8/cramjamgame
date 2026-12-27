@@ -164,11 +164,12 @@ export function resultPostcard(r,logo,hero,family,drawCrown){
   pen(sheet,paper,ink,1.35);
   // (with a place among all players, everything moves up a little to make room for it, as in the game)
   const scoreLine=!r.replay&&r.comparison;
-  word(r.date,180,scoreLine?228:232,14.7,308,soft);
-  word(r.name,180,scoreLine?255:264,scoreLine?26:29.6,319,bright);
+  word(r.date,180,scoreLine?228:237,14.7,308,soft);
+  word(r.name,180,scoreLine?255:269,scoreLine?26:29.6,319,bright);
   const sep=night?'#52688b':'#e7caab';
-  x.save();if(scoreLine)x.translate(0,-15);
-  pen('M29 286 H331',null,sep,1.55);
+  // (as much room under the result as over it: owner, 2026-12-27)
+  pen(scoreLine?'M29 271 H331':'M29 292 H331',null,sep,1.55);
+  x.save();x.translate(0,scoreLine?-15:8.5);
   const u=r.time?111:180;
   if(r.time)pen('M218 299 V337',null,sep,1.55);
   const symbol='M-10 0 L-3 7 L11 -8';
