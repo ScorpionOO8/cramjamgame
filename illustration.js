@@ -1,12 +1,12 @@
-import {jlCrownAt} from './markers.js?v=358';
-import {hatInk} from './faces.js?v=358';
-import {School} from './creatures.js?v=358';
-import {jars} from './tentacles.js?v=358';
-import {doorPoint} from './rules.js?v=358';
-import {fmtTime,longDate} from './model.js?v=358';
-import {resultPostcard} from './postcard.js?v=358';
-import {titleFor} from './titles.js?v=358';
-import {hand,BEAT} from './hand.js?v=358';
+import {jlCrownAt} from './markers.js?v=359';
+import {hatInk} from './faces.js?v=359';
+import {School} from './creatures.js?v=359';
+import {jars} from './tentacles.js?v=359';
+import {doorPoint} from './rules.js?v=359';
+import {fmtTime,longDate} from './model.js?v=359';
+import {resultPostcard} from './postcard.js?v=359';
+import {titleFor} from './titles.js?v=359';
+import {hand,BEAT} from './hand.js?v=359';
 const ink='#2b203e',tau=Math.PI*2;
 // Match the resting outline at the midpoint of the board critter size range.
 const boardInk=hatInk*.95*.86;
@@ -57,7 +57,7 @@ function stamp(x,name){
 export const dark=()=>document.documentElement.dataset.theme==='dark';
 export async function loadArt(){
   [details,art,icons,pieces,skin,tiles,spoiled,...logos]=await Promise.all([
-    image('details.webp?v=358'),json('img/atlas.json?v=358'),json('img/icons.json?v=358'),image('pieces.webp?v=358'),json('img/cast.json?v=358'),image('cast.webp?v=358'),image('jar-bad.webp?v=358'),image('logo.png'),image('logo-night.png')
+    image('details.webp?v=359'),json('img/atlas.json?v=359'),json('img/icons.json?v=359'),image('pieces.webp?v=359'),json('img/cast.json?v=359'),image('cast.webp?v=359'),image('jar-bad.webp?v=359'),image('logo.png'),image('logo-night.png')
   ]);
   skin.draw=stamp;skin.spoiled=spoiled;
 }
@@ -380,7 +380,7 @@ export class Drawing {
   draw(now=performance.now()){
     if(!this.run||!this.base)return;
     if(this.practice&&!this.canvas.isConnected){this.destroy();return}
-    cancelAnimationFrame(this.tick);
+    cancelAnimationFrame(this.tick);const began=performance.now();
     const t=this.quiet?0:now,B=this.b,r=this.run.view,x=this.canvas.getContext('2d');
     x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,this.canvas.width,this.canvas.height);x.drawImage(this.base,0,0);
     this.context(this.canvas);
@@ -452,7 +452,9 @@ export class Drawing {
     if(glow?.hand)hand(x,this.center(glow.c),this.quiet?-1:now-glow.at);
     const beating=t&&[...this.beats.values()].some(at=>now-at<700),asking=H&&since<1600||glow;
     if(t&&(moving||filling||growing||beating||this.school.cast.length||B.flies.length||asking)&&!this.paused){
-      const interval=moving||filling||growing||beating||asking?0:now-this.school.last<3200?35:65;
+      // At every refresh of the screen, as in the game. Only a device that can't keep up takes every second one while nothing is played.
+      this.cost=.9*(this.cost||0)+.1*(performance.now()-began);
+      const interval=moving||filling||growing||beating||asking||this.cost<7?14:31;
       const frame=next=>{if(next-now>=interval)this.draw(next);else this.tick=requestAnimationFrame(frame)};
       this.tick=requestAnimationFrame(frame)
     }
@@ -465,7 +467,7 @@ export function resultInfo(key,record,replay=false){
 }
 export async function card(key,record,again=false,place=''){
   const data={...resultInfo(key,record,again),comparison:place},m=data.weekly?2:data.party?1:0;
-  const [ollie]=await Promise.all([image('hero'+ +data.night+m+ +data.gold+'.webp?v=358'),document.fonts.ready]);
+  const [ollie]=await Promise.all([image('hero'+ +data.night+m+ +data.gold+'.webp?v=359'),document.fonts.ready]);
   return resultPostcard(data,logos[+data.night],x=>{
     x.drawImage(ollie,100,0,260,228);
     return {hold:data.weekly}
