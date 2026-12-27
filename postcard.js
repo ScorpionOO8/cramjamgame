@@ -162,9 +162,12 @@ export function resultPostcard(r,logo,hero,family,drawCrown){
   const sheet='M-6 215 Q28 194 76 204 C145 217 197 205 251 211 Q326 217 366 197 L366 366 H-6Z';
   x.save();x.translate(0,-6);pen(sheet,night?'#7ecdde':'#69d8ca',ink,1.4);x.restore();
   pen(sheet,paper,ink,1.35);
-  word(r.date,180,232,14.7,308,soft);
-  word(r.name,180,264,29.6,319,bright);
+  // (with a place among all players, everything moves up a little to make room for it, as in the game)
+  const scoreLine=!r.replay&&r.comparison;
+  word(r.date,180,scoreLine?228:232,14.7,308,soft);
+  word(r.name,180,scoreLine?255:264,scoreLine?26:29.6,319,bright);
   const sep=night?'#52688b':'#e7caab';
+  x.save();if(scoreLine)x.translate(0,-15);
   pen('M29 286 H331',null,sep,1.55);
   const u=r.time?111:180;
   if(r.time)pen('M218 299 V337',null,sep,1.55);
@@ -181,5 +184,7 @@ export function resultPostcard(r,logo,hero,family,drawCrown){
     if(r.replay)word('Replay time',279,304,13.6,104,soft);
     word(r.time,279,r.replay?327:317,r.replay?22:26.3,100,bright)
   }
+  x.restore();
+  if(scoreLine)word(scoreLine,180,337,16.2,311,night?'#98f1e5':'#14686b');
   return c;
 }

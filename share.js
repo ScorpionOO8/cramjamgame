@@ -1,17 +1,17 @@
-import {gameLink,longDate} from './model.js?v=336';
-import {card,icon,resultInfo} from './illustration.js?v=336';
+import {gameLink,longDate} from './model.js?v=353';
+import {card,icon,resultInfo} from './illustration.js?v=353';
 
-import {browserSender,shareResult,shareActions} from './compose.js?v=336';
+import {browserSender,shareResult,shareActions} from './compose.js?v=353';
 
 export function caption(key,result,replay=false) {
   const r=resultInfo(key,result,replay);
   return ['Cram Jam '+(r.weekly?'Weekly Challenge':'Daily')+' #'+r.number,
     r.name,r.date,r.score,(replay?'Replay time ':'Time ')+r.time].join(' · ');
 }
-export async function picture(key,record,replay=false) {
-  const c=await card(key,record,replay);
+export async function picture(key,record,replay=false,place='') {
+  const c=await card(key,record,replay,place);
   c.setAttribute('role','img');
-  c.setAttribute('aria-label',caption(key,record,replay));
+  c.setAttribute('aria-label',caption(key,record,replay)+(place?' · '+place:''));
   return c
 }
 export async function prepare(key,record,canvas) {

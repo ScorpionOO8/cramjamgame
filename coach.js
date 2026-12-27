@@ -1,4 +1,4 @@
-import {pieceCanvas} from './illustration.js?v=336';
+import {pieceCanvas} from './illustration.js?v=353';
 
 // The game's own cards. The first time a day brings a piece, a card in the middle of the screen names it,
 // as on the game's path. How to play holds the same words. A first visit starts with a little lesson (lesson.js).
@@ -45,8 +45,11 @@ export function tutorial(node,B){
   node.append(document.createElement('hr'));
   for(const [,img,name,line] of today)node.append(row(img,name,line));
   for(const [img,name,line] of BASICS)node.append(row(img,name,line));
-  if(!matchMedia('(hover:hover) and (pointer:fine)').matches)return;
-  // On a computer it lists the keys, as the game's Help does.
+  if(matchMedia('(hover:hover) and (pointer:fine)').matches)keyList(node);
+  const foot=document.createElement('p'),link=document.createElement('a');foot.className='detail foot';link.href='privacy.html';link.textContent='Privacy';foot.append(link);node.append(foot)
+}
+// On a computer it lists the keys, as the game's Help does. A phone or tablet never sees them.
+function keyList(node){
   const h=document.createElement('h3'),dl=document.createElement('dl');h.textContent='Keys';dl.className='keyrows';
   for(const [keys,what] of KEYS){
     const div=document.createElement('div'),dt=document.createElement('dt'),dd=document.createElement('dd');

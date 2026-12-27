@@ -1,10 +1,11 @@
-import {loadArt,decorate,json,dark} from './illustration.js?v=336';
-import {makeBoard,readBoard,hintFor,solve,many,scoops,jarOver,jarLeft,tunnel} from './rules.js?v=336';
-import {Run,slot,parseLink,clampWeek,today,longDate,dateLabel,shortDate,iso,weeks,fmtTime} from './model.js?v=336';
-import {Controls} from './controls.js?v=336';
-import {tutorial,Cards,dayPieces} from './coach.js?v=336';
-import {Lesson,lessonBoard,pointShape} from './lesson.js?v=336';
-import {share,prepare,picture,caption} from './share.js?v=336';
+import {loadArt,decorate,json,dark} from './illustration.js?v=353';
+import {makeBoard,readBoard,hintFor,solve,many,scoops,jarOver,jarLeft,tunnel} from './rules.js?v=353';
+import {Run,slot,parseLink,clampWeek,today,longDate,dateLabel,shortDate,iso,weeks,fmtTime} from './model.js?v=353';
+import {Controls} from './controls.js?v=353';
+import {tutorial,Cards,dayPieces} from './coach.js?v=353';
+import {Lesson,lessonBoard,pointShape} from './lesson.js?v=353';
+import {share,prepare,picture,caption} from './share.js?v=353';
+import {Scores} from './scores.js?v=353';
 
 const $=id=>document.getElementById(id);
 const sheet=$('sheet'),result=$('result'),playfield=$('playfield');
@@ -67,7 +68,7 @@ function notify(message,ms=2600) {
 const places=[0,1,2,3,4,5,6,3,0,1,2,5,6,0,4,3,4,2,6,1],views=[1,2,1,2,1,1,2,0,2,1,0,2,2];
 function landscape(){
   const n=+iso(calendarDate).replaceAll('-',''),k=n%20;
-  $('country').style.backgroundImage='url("img/scene'+places[k]+(k<7?n%3:views[k-7])+Number(dark())+Number(wide.matches)+'.webp?v=336")';
+  $('country').style.backgroundImage='url("img/scene'+places[k]+(k<7?n%3:views[k-7])+Number(dark())+Number(wide.matches)+'.webp?v=353")';
 }
 function appearance(){
   const night=prefs.theme==='dark'||prefs.theme==='system'&&systemTheme.matches;
@@ -102,7 +103,7 @@ function available(key){return !!key&&!key.weekly&&key.i===calendarDate}
 async function loadWeek(w){
   if(w!==clampWeek(calendarDate))throw new RangeError('Not the current week');
   if(!cache.has(w)){
-    const url='weeks/'+iso(w*7).replaceAll('-','')+'.json?v=336';
+    const url='weeks/'+iso(w*7).replaceAll('-','')+'.json?v=353';
     cache.set(w,json(url).catch(e=>{cache.delete(w);throw e}))
   }
   return cache.get(w)
@@ -212,7 +213,7 @@ function leave(){
   if(!run?.done)save();
   if(sheet.open)sheet.close();
   peek(false);if(result.open)result.close();
-  visibleResult=null;controls?.destroy();
+  visibleResult=null;scores.hide();controls?.destroy();
   active=run=controls=answer=null;lastTick=null;
   pendingAnswer?.terminate();pendingAnswer=null;
   notify('');$('hint').hidden=true;$('announce').textContent='';
@@ -226,7 +227,7 @@ function teach(){
   $('startup').hidden=true;playfield.hidden=false;
   controls=new Controls($('grid'),run.B,run,'',changed,(text,q)=>q?bubble(text,q):notify(text));
   lesson=new Lesson({run,controls,el:$('guide'),announce:text=>{$('announce').textContent=text},
-    won(){$('skip').style.visibility='hidden';$('actions').classList.add('ready');$('begin').hidden=false;$('begin').focus({preventScroll:true})}});
+    won(){$('actions').classList.add('ready');$('begin').hidden=false;$('begin').focus({preventScroll:true})}});
   toolbar();pause()
 }
 function taught(){
@@ -391,11 +392,14 @@ function changed(kind){
   dismiss();notify('');toolbar();save();
   if(lesson){
     lesson.turn(kind);
-    if(run.done)timer=setTimeout(()=>lesson?.finish(),motion.matches?900:Math.max(900,controls.drawing.school.finale)+260);
+    // (solved: there is nothing left to skip, so the button goes at once and leaves its room)
+    if(run.done)$('skip').style.visibility='hidden',timer=setTimeout(()=>lesson?.finish(),motion.matches?900:Math.max(900,controls.drawing.school.finale)+260);
     return
   }
   if(run.done){
     chime(run.finish.gold?[523,659,784,1047]:[523,659,784]);
+    // The place is asked for while the win runs, so it is there with the card.
+    scores.send(active,run.record).catch(()=>{});
     // Let the win run out across the board, and the last octopus settle in its jar.
     timer=setTimeout(()=>results(active,run.archived,run),motion.matches?2000:Math.max(900,controls.drawing.school.finale)+260)
   }else{
@@ -421,7 +425,7 @@ function suggest(){
     const local=()=>{if(start===run&&!run.done)show(solve(run.B))};
     if(!window.Worker)return local();
     try{
-      pendingAnswer=new Worker('hint-worker.js?v=336',{type:'module'});
+      pendingAnswer=new Worker('hint-worker.js?v=353',{type:'module'});
       const worker=pendingAnswer;
       worker.onmessage=e=>{if(worker===pendingAnswer)show(e.data)};
       worker.onerror=e=>{e.preventDefault();if(worker===pendingAnswer)local()};
@@ -494,6 +498,29 @@ async function enter({redirected=false}={}){
   }catch(e){if(seq===sequence)loadError()}
 }
 
+// The visitor's place among all players. Yesterday's code goes when a new one is made.
+const scores=new Scores({read,write(id,value){
+  if(saving&&!read(id))try{for(const k of Object.keys(localStorage))if(k.startsWith(prefix+'score='))localStorage.removeItem(k)}catch{}
+  write(id,value)
+},node:$('rank'),seen:()=>result.open&&!sheet.open,changed:(key,line)=>{
+  const info=visibleResult;if(info?.key===key&&line&&info.file.blob)dress(info).catch(()=>{})
+}});
+// The picture to share says the place too, as in the game. If the place comes or changes while it is drawn, it is drawn once more.
+async function dress(info,display){
+  const {key}=info,first=info.file.record,line=scores.summary(key);
+  const file=await prepare(key,first,line||!display?await picture(key,first,false,line):display);
+  if(visibleResult!==info)return;
+  if(scores.summary(key)!==line)return dress(info);
+  Object.assign(info.file,file)
+}
+$('rank').onclick=()=>{
+  if(scores.state==='failed'){scores.again();return}
+  const panel=open('scores','Compare scores'),{top,lines}=scores.about();
+  const say=(tag,cls,text)=>{const el=document.createElement(tag);el.className=cls;el.textContent=text;panel.append(el);return el};
+  say('p','stamp',top);for(const l of lines)say('p','',l);
+  const note=say('p','detail','This page sends your time, crown and hint use, never your name. ');
+  const link=document.createElement('a');link.href='privacy.html';link.textContent='Privacy';note.append(link)
+};
 let countdownTimer;
 function updateCountdown(){
   if(!result.open||document.hidden||renew())return;
@@ -508,6 +535,7 @@ async function results(key,archive,now=null){
   peek(false);
   const current=now?.finish||archive.record,first=archive.record,again=!!now?.replay;
   const info=visibleResult={key,file:{record:first,first:again}};
+  scores.show(key,first);
   $('first').hidden=!again;
   $('first').textContent='First finish · '+(first.gold?'Crown earned':'Solved')+' · '+fmtTime(first.time);
   $('card').replaceChildren();$('share').disabled=true;
@@ -527,9 +555,7 @@ async function results(key,archive,now=null){
     const display=await picture(key,current,again);
     if(visibleResult!==info)return;
     $('card').replaceChildren(display);
-    const original=again?await picture(key,first):display;
-    if(visibleResult!==info)return;
-    Object.assign(info.file,await prepare(key,first,original))
+    await dress(info,again?null:display)
   }catch{}finally{if(visibleResult===info)$('share').disabled=false}
 }
 $('share').onclick=()=>share(visibleResult.key,visibleResult.file,open);
@@ -547,7 +573,7 @@ $('see-result').onclick=()=>{
 $('newday').onclick=()=>{if(run)run.late=false;renew()};
 $('get-app').onclick=()=>{
   const panel=open('app','Coming soon');
-  panel.innerHTML='<img class="app-ollie" src="img/ollie0.png?v=336" alt=""><p>The full app will include 150 levels, Endless mode and a weekly Challenge. Until then, a new Daily opens here at midnight.</p>'
+  panel.innerHTML='<img class="app-ollie" src="img/ollie0.png?v=353" alt=""><p>The full app will include 150 levels, Endless mode and a weekly Challenge. Until then, a new Daily opens here at midnight.</p>'
 };
 // Older browsers may ignore closedby or send a non-cancelable close request.
 result.addEventListener('cancel',e=>e.preventDefault());

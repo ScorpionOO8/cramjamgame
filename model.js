@@ -1,4 +1,4 @@
-import {readBoard} from './rules.js?v=336';
+import {readBoard} from './rules.js?v=353';
 export const epoch=Date.UTC(2026,10,29), dayMs=86400000, weeks=109;
 export const weekdays=['Sun','Mon','Tue','Wed','Thu','Fri','Sat','Challenge'];
 export const fullDays=['Sunday Party','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Weekly Challenge'];
@@ -124,7 +124,7 @@ export class Run {
     if(this.view.won&&!this.done){
       this.done=true;
       const gold=this.state.cost<=this.B.par&&!this.state.used;
-      this.finish={gold,time:Math.max(1,Math.round(this.clock/1000))};
+      this.finish={gold,time:Math.max(1,Math.round(this.clock/1000)),help:!!this.state.used};
       if(!this.record)this.record=this.finish;
       this.earned=gold&&!this.gold;this.gold||=gold;
     }
