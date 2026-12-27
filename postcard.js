@@ -75,7 +75,7 @@ export function resultPostcard(r,logo,hero,family,drawCrown){
     function tentacle(u,v,scale,rot){
       at(u,v,rot,scale,()=>{
         const a='M-14 1C-29 -38 -8 -69 19 -63 C38 -58 34 -35 21 -36 C16 -36 16 -42 18 -46 C21 -52 10 -54 5 -41 C0 -27 19 -16 19 4Z';
-        pen(a,'#7652b9',ink,3.2);
+        pen(a,'#7652b9',ink,1.6);
         pen('M-12 0C-24 -38 -6 -65 18 -60 C34 -56 31 -40 22 -39 C27 -63 -5 -55 -2 -30 Q-1 -14 10 1Z','#bd93ff');
         pen('M-13 -26 Q-13 -43 -1 -52',null,'#e4c3ff',3.4);
         for(const [a,b,r] of [[6,-13,3],[1,-21,2.5],[-1,-30,2],[-2,-39,1.8],[1,-46,1.45]])disk(a,b,r,r,'#ffb8d0')
@@ -119,25 +119,14 @@ export function resultPostcard(r,logo,hero,family,drawCrown){
   const {hold,high,headphones}=hero(x);
   if(hold){
     const highMark=(high?4:0)+(weekly?0:5);
-    at(189,(gold?76:80)+highMark,-.145,weekly?1:.86,()=>{
+    at(weekly?gold?192:190:187,(weekly?gold?73:79:78)+highMark,-.145,weekly?gold?.78:.93:.86,()=>{
       if(gold){
-        const cap='M-30 27 L-41 -18 Q-41 -23 -36 -20 L-17 -7 L-3 -30 Q0 -35 3 -30 L17 -7 L36 -20 Q41 -23 41 -18 L30 27 Q0 34 -30 27Z';
-        pen(cap,'#ff9c33',ink,4.1);
-        pen('M-33 8 L-38 -17 L-16 -3 L0 -28 L16 -3 L38 -17 L33 9 Q0 14 -33 8Z','#ffda4e');
-        pen('M-27 1 L-31 -8 M-11 -5 L-2 -19',null,'#fff4b6',3.7);
-        pen('M-33 13 Q0 18 33 13 L31 26 Q0 34 -31 26Z','#ffbd37',ink,3.25);
-        for(const [a,b,s] of [[-40,-20,5.6],[0,-32,6.6],[40,-20,5.6]]){
-          disk(a,b,s,s,'#fff4d5',ink,3.4);disk(a-1,b-1,2,2,'white')
-        }
-        for(const a of [-21,21]){
-          disk(a,20,4.5,4.5,'#5bdff6',ink,2.6);disk(a-1,18.9,1.5,1.5,'white')
-        }
-        pen('M0 6 L12 21 L0 35 L-12 21Z','#f95385',ink,3.4);
-        pen('M0 11 L6 20 L-7 20Z','#ffa5b6');disk(-2,17,1.65,2.2,'white')
+        // (the game's own crown, with the outline of everything else here: owner, 2026-12-27, “whats with the wierdly drawn crown here?”)
+        drawCrown(x,0,0,4.3,true,false,1.09)
       }else{
-        pen('M-6 -31 Q0 -39 6 -31 L15 -18 L31 -14 Q40 -12 35 -3 L25 10 L25 25 Q24 35 15 32 L0 26 L-15 32 Q-24 35 -25 25 L-25 10 L-35 -3 Q-40 -12 -31 -14 L-15 -18Z','#ff83b4',ink,4);
-        pen('M0 -26 L11 -11 L28 -6 L17 8 L17 25 L0 18 L-17 25 L-17 8 L-28 -6 L-11 -11Z','#fff3db',ink,2.2);
-        pen('M1 -14 C5 -5 13 -1 11 7 C10 12 5 16 0 16 C-13 16 -13 1 -7 -6 Q-5 -1 -2 -1 Q1 -5 1 -14Z','#ff8847',ink,2.2);
+        pen('M-6 -31 Q0 -39 6 -31 L15 -18 L31 -14 Q40 -12 35 -3 L25 10 L25 25 Q24 35 15 32 L0 26 L-15 32 Q-24 35 -25 25 L-25 10 L-35 -3 Q-40 -12 -31 -14 L-15 -18Z','#ff83b4',ink,1.6);
+        pen('M0 -26 L11 -11 L28 -6 L17 8 L17 25 L0 18 L-17 25 L-17 8 L-28 -6 L-11 -11Z','#fff3db',ink,1.4);
+        pen('M1 -14 C5 -5 13 -1 11 7 C10 12 5 16 0 16 C-13 16 -13 1 -7 -6 Q-5 -1 -2 -1 Q1 -5 1 -14Z','#ff8847',ink,1.4);
         pen('M-2 1 C0 5 5 5 4 10 Q3 14 0 14 Q-8 13 -2 1Z','#ffdf69')
       }
       glint(-24,-37,.76,'#fff5c3',ink)
@@ -146,7 +135,7 @@ export function resultPostcard(r,logo,hero,family,drawCrown){
   if(weekly){
     // One glossy bead rolling down the temple. Keep it clear of the hat and eyes.
     at(headphones?318:305,headphones?62:96+(high?4:0),headphones?-.35:-.12,1,()=>{
-      pen('M0 -13 C-2 -6 -9 1 -9 6 A9 9 0 0 0 9 6 C9 0 3 -6 0 -13Z','#57cefb',ink,2.4);
+      pen('M0 -13 C-2 -6 -9 1 -9 6 A9 9 0 0 0 9 6 C9 0 3 -6 0 -13Z','#57cefb',ink,1.6);
       pen('M-7 7 Q-2 12 6 5 Q6 14 -3 12 Q-7 11 -7 7Z','#2399e3');
       pen('M-4.5 5 Q-4.5 2 -1.5 -2',null,'#f4ffff',2.9)
     })

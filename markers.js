@@ -23,7 +23,7 @@ export function jlCrownAt(x,X,Y,s,thin,worn=false,inkScale=thin?.84:.62){const p
     x.lineWidth=.7;x.beginPath();x.moveTo(8.1,7.1);x.lineTo(9.9,4.2);x.stroke()
   }
   for(const[a,c,r]of[[5.3,K?K.g[0]:'#39b6ff',1],[10,K?K.g[1]:'#ff4f7c',1.45],[14.7,K?K.g[2]:'#39b6ff',1]]){
-    const rim=r+(worn?.8:.58);mxOval(x,a,11.7,rim,rim,edge);mxOval(x,a,11.7,r,r,c);
+    const rim=r+(worn?.8:Math.min(.58,inkScale*(thin?1.6:2.4)/s));mxOval(x,a,11.7,rim,rim,edge);mxOval(x,a,11.7,r,r,c);
     if(worn)mxOval(x,a-r*.33,11.7-r*.34,r*.3,r*.3,'#fff3bd')
   }
   x.restore()
