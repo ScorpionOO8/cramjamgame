@@ -1,5 +1,5 @@
-import {Drawing} from './illustration.js?v=324';
-import {readBoard,jarWhy,scoops,jamFor} from './rules.js?v=324';
+import {Drawing} from './illustration.js?v=336';
+import {readBoard,jarWhy,scoops,jamFor} from './rules.js?v=336';
 
 export class Controls {
   constructor(canvas,B,run,kind,change,tip) {
@@ -195,7 +195,7 @@ export class Controls {
       if(!j.fill.length){
         this.press(null);
         const why=jarWhy(j);
-        if(why){this.tip(why,{pin:q.pin},j.left<0?(j.count===0?'tapEmpty':'tapOver'):j.bad?'tapLack':'');this.drawing.refuse(q.pin)}
+        if(why){this.tip(why,{pin:q.pin},j.left<0?(j.count===0?'tapEmpty':'tapOver'):j.bad?'tapLack':'tapWait');this.drawing.refuse(q.pin)}
         return
       }
       this.perform(()=>{
