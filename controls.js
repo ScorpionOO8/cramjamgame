@@ -1,5 +1,5 @@
-import {Drawing} from './illustration.js?v=357';
-import {readBoard,jarWhy,scoops,jamFor} from './rules.js?v=357';
+import {Drawing} from './illustration.js?v=358';
+import {readBoard,jarWhy,scoops,jamFor} from './rules.js?v=358';
 
 export class Controls {
   constructor(canvas,B,run,kind,change,tip) {
@@ -134,7 +134,17 @@ export class Controls {
       const [x,y]=pin?dr.point(+el.dataset.pin):dr.center(+el.dataset.c);
       Object.assign(el.style,{left:100*(x+43-size/2)/dr.width+'%',top:100*(y+43+dr.cap-size/2)/dr.height+'%',width:100*size/dr.width+'%',height:100*size/dr.height+'%'})
     }
+    this.settle();
     this.updateHint()
+  }
+  // The buttons below stand midway between the board and the end of the open space, on every screen, but never more than 22 px from that end.
+  // On an iPhone the open space goes on for about 16 px under the page, down to Safari's floating bar.
+  settle(){
+    const row=document.getElementById('actions'),skip=document.getElementById('skip');row.style.translate='';
+    if(this.drawing.flip||getComputedStyle(row).flexDirection==='column')return;
+    const end=this.field.getBoundingClientRect().bottom,r=row.getBoundingClientRect(),lesson=!skip.hidden,over=(lesson?skip:this.box).getBoundingClientRect().bottom;
+    const air=document.documentElement.dataset.bars!=null&&innerWidth<540?16:0,below=end-r.bottom+air,sink=Math.min(below-Math.min((r.top-over+below)/2,22),below-air-5);
+    row.style.translate='0 '+(lesson?Math.max(0,sink):sink).toFixed(1)+'px'
   }
   updateHint(h=this.drawing.hint){
     if(h!==this.drawing.hint)this.drawing.hintAt=performance.now();

@@ -49,7 +49,8 @@ button:disabled .icon{filter:grayscale(1);opacity:.6}
 .icon{width:26px;height:26px;stroke:#25192f;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;fill:none;pointer-events:none}
 [data-icon]:not(button){display:flex;align-items:center;justify-content:center}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-#country{position:absolute;inset:0 0 auto;height:100%;height:100dvh;z-index:0;background-size:cover;background-position:center;background-repeat:no-repeat;pointer-events:none}
+#country{position:absolute;inset:0 0 auto;height:100%;height:100dvh;z-index:0;overflow:hidden;pointer-events:none}
+#country canvas{position:absolute;left:0;top:0;width:100%;height:100%}
 /* The game lays the same soft shade over its scenery, so the board stands out. */
 #country::after{content:"";position:absolute;inset:0;background:#43455e26}
 :root[data-theme=dark] #country::after{background:#17234034}
@@ -305,7 +306,7 @@ kbd{display:grid;place-items:center;min-width:27px;height:27px;box-sizing:border
 #guide{align-self:end;display:flex;align-items:center;justify-content:center;gap:13px;width:100%;min-height:98px;padding-bottom:8px;pointer-events:none;position:relative;z-index:3}
 #guide[hidden]{display:flex!important;visibility:hidden}
 #playfield:not(.lesson) #guide{display:none!important}
-#guide i{flex:none;width:112px;height:112px;margin:-12px -9px -12px -12px;background:url("img/guide.webp?v=357") 0 0/300% 200%;animation:bob 2.25s ease-in-out infinite alternate,blink 3.9s step-end infinite}
+#guide i{flex:none;width:112px;height:112px;margin:-12px -9px -12px -12px;background:url("img/guide.webp?v=358") 0 0/300% 200%;animation:bob 2.25s ease-in-out infinite alternate,blink 3.9s step-end infinite}
 #guide.happy i{background-position:100% 0;animation:bob 2.25s ease-in-out infinite alternate}
 :root[data-theme=dark] #guide i{background-position-y:100%}
 #guide p{position:relative;min-width:0;max-width:272px;padding:11px 16px 14px;border-radius:21px;background:var(--card);box-shadow:inset 0 -3.1px var(--lip),0 0 0 1.5px var(--rim),var(--drop);font-size:1.125rem;font-weight:800;line-height:1.27;text-align:left;text-wrap:balance}

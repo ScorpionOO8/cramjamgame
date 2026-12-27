@@ -1,18 +1,19 @@
-import {loadArt,decorate,json,dark} from './illustration.js?v=357';
-import {makeBoard,readBoard,hintFor,solve,many,scoops,jarOver,jarLeft,tunnel} from './rules.js?v=357';
-import {Run,slot,parseLink,clampWeek,today,longDate,dateLabel,shortDate,iso,weeks,fmtTime} from './model.js?v=357';
-import {Controls} from './controls.js?v=357';
-import {pageLink,tutorial,Cards,dayPieces} from './coach.js?v=357';
-import {Lesson,lessonBoard,pointShape} from './lesson.js?v=357';
-import {share,prepare,picture,caption} from './share.js?v=357';
-import {Scores} from './scores.js?v=357';
+import {loadArt,decorate,json,dark} from './illustration.js?v=358';
+import {makeBoard,readBoard,hintFor,solve,many,scoops,jarOver,jarLeft,tunnel} from './rules.js?v=358';
+import {Run,slot,parseLink,clampWeek,today,longDate,dateLabel,shortDate,iso,weeks,fmtTime} from './model.js?v=358';
+import {Controls} from './controls.js?v=358';
+import {pageLink,tutorial,Cards,dayPieces} from './coach.js?v=358';
+import {Lesson,lessonBoard,pointShape} from './lesson.js?v=358';
+import {share,prepare,picture,caption} from './share.js?v=358';
+import {Scores} from './scores.js?v=358';
+import {arCountry as country} from './country.js?v=358';
 
 const $=id=>document.getElementById(id);
 const sheet=$('sheet'),result=$('result'),playfield=$('playfield');
 const prefix='cj.daily.web.1.',memory=new Map(),cache=new Map();
 let calendarDate=today(),shapes,active,controls,run,lesson=null;
 let sequence=0,loaded=false,saving=true,timer,noticeTimer,pendingAnswer,answer,visibleResult;
-const systemTheme=matchMedia('(prefers-color-scheme: dark)'),wide=matchMedia('(min-aspect-ratio: 1/1)');
+const systemTheme=matchMedia('(prefers-color-scheme: dark)');
 const motion=matchMedia('(prefers-reduced-motion: reduce)');
 function read(id){
   if(saving)try{
@@ -66,12 +67,37 @@ function notify(message,ms=2600) {
 }
 // The day picks its place and one of three views of it, as in the game.
 const places=[0,1,2,3,4,5,6,3,0,1,2,5,6,0,4,3,4,2,6,1],views=[1,2,1,2,1,1,2,0,2,1,0,2,2];
-let scene=null;   // (the picture itself, to read its colors)
+// The scene is painted for this very screen, round the header, the board and the buttons. Nothing in it is ever half behind one of them.
+let scene=null,art=null,sceneKey='';
 function landscape(){
-  const n=+iso(calendarDate).replaceAll('-',''),k=n%20;
-  const url='img/scene'+places[k]+(k<7?n%3:views[k-7])+Number(dark())+Number(wide.matches)+'.webp?v=357';
-  $('country').style.backgroundImage='url("'+url+'")';
-  const im=new Image();im.src=url;scene=im;im.decode().then(()=>{if(scene===im)edges()}).catch(()=>{})
+  const root=$('country'),n=+iso(calendarDate).replaceAll('-',''),k=n%20,all=root.getBoundingClientRect(),W=all.width,open=!playfield.hidden;
+  if(!W||!all.height)return;
+  // The screen begins above the page on an iPhone or iPad: the clock and Safari's bar stand on the scene. What lies higher still is hardly ever seen.
+  const over=bars?parseInt(getComputedStyle(document.documentElement).getPropertyValue('--over')):0,h=innerHeight;
+  const sky=!bars||W>h?0:Math.min(W,h)>600?74:54,foot=!bars?0:W>h?21:Math.min(W,h)>600?20:86,up=over-sky,H=h+sky+foot;
+  const at=e=>{const b=e.getBoundingClientRect();return{left:b.left-all.left,right:b.right-all.left,top:b.top-all.top-up,bottom:b.bottom-all.top-up}};
+  const words=document.createRange();words.selectNodeContents($('puzzle-date'));
+  const tools=open?at($('actions')):null,keys=open?[words,...document.querySelectorAll('.game-head .wordmark,#learn,#actions button:not([hidden]),#skip:not([hidden])')].map(at).filter(b=>b.right>b.left):[];
+  const board=open?at($('surface')):null;
+  // Ollie and his words have the strip over the lesson's board to themselves.
+  if(lesson)keys.push(W>1.18*H?at($('guide')):{left:0,right:W,top:at($('learn')).bottom,bottom:board.top});
+  const key=[k,n%3,dark(),W,H,...open?[board,...keys].flatMap(b=>[b.left,b.top,b.right,b.bottom]):[]].map(q=>Math.round(+q)).join();
+  if(key===sceneKey)return;
+  const canvas=document.createElement('canvas'),r=Math.min(3,Math.max(1,devicePixelRatio||1),Math.sqrt(4e6/(W*all.height)));
+  canvas.width=Math.round(W*r);canvas.height=Math.round(all.height*r);
+  const x=canvas.getContext('2d'),kx=canvas.width/W,ky=canvas.height/all.height;x.setTransform(kx,0,0,ky,0,up*ky);
+  art=country(W,H,k,dark(),'',tools&&W<=1.18*H?tools.top:H-90-foot,true,k<7?n%3:0);
+  if(open)art.fitScenery(board.bottom,board.top,[board,{left:0,right:W,top:-up,bottom:Math.max(1,sky-8)},...keys]);
+  else art.fitScenery(0,0,[{left:-1e4,right:1e4,top:-1e4,bottom:1e4}]);
+  art.base(x);art.live(x,1.2);
+  // (above the screen the sky goes on as its mirror image)
+  if(up){x.setTransform(1,0,0,1,0,0);const m=Math.round(up*ky);x.save();x.scale(1,-1);x.drawImage(canvas,0,m,canvas.width,m,0,-m,canvas.width,m);x.restore()}
+  const old=scene,same=sceneKey.split(',',3).join()===key.split(',',3).join();
+  scene=canvas;sceneKey=key;root.append(canvas);
+  if(old&&(same&&!old.dataset.first||motion.matches))old.remove();
+  else if(old)canvas.animate([{opacity:0},{opacity:1}],{duration:260,easing:'ease-out'}).finished.then(()=>old.remove()).catch(()=>{});
+  if(!open)canvas.dataset.first=1;
+  edges()
 }
 // iPhone and iPad: the page stands a little way down, so the scene goes on behind Safari's bars (see data-bars in daily.css).
 const bars=CSS.supports('-webkit-touch-callout','none');
@@ -83,11 +109,9 @@ if(bars){
 }
 // What a browser colors by itself round the page takes the color of the scene's upper edge.
 function edges(){
-  const im=scene;if(!im?.naturalWidth)return;
+  if(!scene)return;
   const c=document.createElement('canvas'),n=c.width=90,x=c.getContext('2d',{willReadFrequently:true});c.height=1;
-  // what the page shows of the picture: it covers its box, held in the middle
-  const {width:w,height:h}=$('country').getBoundingClientRect(),k=Math.max(w/im.naturalWidth,h/im.naturalHeight);
-  x.drawImage(im,(im.naturalWidth-w/k)/2,(im.naturalHeight-h/k)/2,w/k,5/k,0,0,n,1);
+  x.drawImage(scene,0,0,scene.width,Math.round(5*scene.width/innerWidth),0,0,n,1);
   x.fillStyle=getComputedStyle($('country'),'::after').backgroundColor;x.fillRect(0,0,n,1);
   // the color most of the edge has, not a mix of trees and sky
   const d=x.getImageData(0,0,n,1).data,p=Array.from({length:n},(_,i)=>[d[4*i],d[4*i+1],d[4*i+2]]);let best=[];
@@ -96,7 +120,9 @@ function edges(){
   document.documentElement.style.setProperty('--above',color);
   for(const m of document.querySelectorAll('meta[name=theme-color]'))m.content=color
 }
-window.addEventListener('resize',edges);
+let refit=0;
+document.fonts?.ready.then(()=>landscape());
+window.addEventListener('resize',()=>{cancelAnimationFrame(refit);refit=requestAnimationFrame(()=>requestAnimationFrame(landscape))});
 function appearance(){
   const night=prefs.theme==='dark'||prefs.theme==='system'&&systemTheme.matches;
   document.documentElement.dataset.theme=night?'dark':'light';
@@ -104,7 +130,6 @@ function appearance(){
   landscape();controls?.fit();
 }
 systemTheme.addEventListener('change',appearance);
-wide.addEventListener('change',landscape);
 appearance();
 
 let sound;
@@ -129,7 +154,7 @@ function available(key){return !!key&&!key.weekly&&key.i===calendarDate}
 async function loadWeek(w){
   if(w!==clampWeek(calendarDate))throw new RangeError('Not the current week');
   if(!cache.has(w)){
-    const url='weeks/'+iso(w*7).replaceAll('-','')+'.json?v=357';
+    const url='weeks/'+iso(w*7).replaceAll('-','')+'.json?v=358';
     cache.set(w,json(url).catch(e=>{cache.delete(w);throw e}))
   }
   return cache.get(w)
@@ -254,7 +279,7 @@ function teach(){
   controls=new Controls($('grid'),run.B,run,'',changed,(text,q)=>q?bubble(text,q):notify(text));
   lesson=new Lesson({run,controls,el:$('guide'),announce:text=>{$('announce').textContent=text},
     won(){$('actions').classList.add('ready');$('begin').hidden=false;$('begin').focus({preventScroll:true})}});
-  toolbar();pause()
+  toolbar();landscape();pause()
 }
 function taught(){
   if(!lesson)return;
@@ -451,7 +476,7 @@ function suggest(){
     const local=()=>{if(start===run&&!run.done)show(solve(run.B))};
     if(!window.Worker)return local();
     try{
-      pendingAnswer=new Worker('hint-worker.js?v=357',{type:'module'});
+      pendingAnswer=new Worker('hint-worker.js?v=358',{type:'module'});
       const worker=pendingAnswer;
       worker.onmessage=e=>{if(worker===pendingAnswer)show(e.data)};
       worker.onerror=e=>{e.preventDefault();if(worker===pendingAnswer)local()};
@@ -508,7 +533,7 @@ async function enter({redirected=false}={}){
     controls=new Controls($('grid'),run.B,run,key.d===0?'party':'',changed,
       // (a tap on a jar that isn’t ready or has a mistake at it: three times of each kind, then the shake is enough, as in the game)
       (text,q,kind)=>{if(kind&&!early(kind)){$('announce').textContent=text;return}q?bubble(text,q):notify(text)});
-    toolbar();
+    toolbar();landscape();
     // One card for the pieces that haven't had one.
     const fresh=finished?[]:dayPieces(run.B).filter(k=>!prefs.cards[k]);
     if(fresh.length){
@@ -599,7 +624,7 @@ $('see-result').onclick=()=>{
 $('newday').onclick=()=>{if(run)run.late=false;renew()};
 $('get-app').onclick=()=>{
   const panel=open('app','Coming soon');
-  panel.innerHTML='<img class="app-ollie" src="img/ollie0.png?v=357" alt=""><p>The full app will include 150 levels, Endless mode and a weekly Challenge. Until then, a new Daily opens here at midnight.</p>'
+  panel.innerHTML='<img class="app-ollie" src="img/ollie0.png?v=358" alt=""><p>The full app will include 150 levels, Endless mode and a weekly Challenge. Until then, a new Daily opens here at midnight.</p>'
 };
 // Older browsers may ignore closedby or send a non-cancelable close request.
 result.addEventListener('cancel',e=>e.preventDefault());
