@@ -1,7 +1,7 @@
 :root{
  color-scheme:light;
  --ink:#38253e;--rim:#25192f;--face:#fff2db;--lip:#e5bcaf;--muted:#715065;
- --gold:#ffcf67;--honey:#df9254;--card:#fff2db;--sheet:#f9e5d7;--shade:#fbe8d2;--trim:#4dd1c8;--line:#54375136;
+ --gold:#ffcf67;--honey:#df9254;--card:#fff2db;--sheet:#f9e5d7;--shade:#fbe8d2;--trim:#5fd0cf;--line:#54375136;
  --off:#d4cdd0;--offlip:#ada4b2;--offink:#625a6b;--offrim:#796a7d;--cloud:#a7d6e8;
  --drop:0 2.6px 0 1px #1b12332e;
  --top:max(10px,env(safe-area-inset-top));--bottom:max(14px,env(safe-area-inset-bottom));--side:max(14px,env(safe-area-inset-left),env(safe-area-inset-right));
@@ -43,9 +43,9 @@ button:disabled .icon{filter:grayscale(1);opacity:.6}
 :root[data-theme=dark][data-keyboard] :focus-visible{outline-color:#85f6ff}
 .gold{background:var(--gold);--accent:var(--honey);color:#38253e}
 .pink{--accent:#f97698}
-.turquoise{--accent:#4dd1c8}
+.turquoise{--accent:#5fd0cf}
 .blue{--accent:#80caed}
-.yellow{--accent:#f9b94b}
+.yellow{--accent:#ffbb50}
 .icon{width:26px;height:26px;stroke:#25192f;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;fill:none;pointer-events:none}
 [data-icon]:not(button){display:flex;align-items:center;justify-content:center}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -307,7 +307,7 @@ kbd{display:grid;place-items:center;min-width:27px;height:27px;box-sizing:border
 #guide{align-self:end;display:flex;align-items:center;justify-content:center;gap:13px;width:100%;min-height:98px;padding-bottom:8px;pointer-events:none;position:relative;z-index:3}
 #guide[hidden]{display:flex!important;visibility:hidden}
 #playfield:not(.lesson) #guide{display:none!important}
-#guide i{flex:none;width:112px;height:112px;margin:-12px -9px -12px -12px;background:url("img/guide.webp?v=396") 0 0/300% 200%;animation:bob 2.25s ease-in-out infinite alternate,blink 3.9s step-end infinite}
+#guide i{flex:none;width:112px;height:112px;margin:-12px -9px -12px -12px;background:url("img/guide.webp?v=397") 0 0/300% 200%;animation:bob 2.25s ease-in-out infinite alternate,blink 3.9s step-end infinite}
 #guide.happy i{background-position:100% 0;animation:bob 2.25s ease-in-out infinite alternate}
 :root[data-theme=dark] #guide i{background-position-y:100%}
 #guide p{position:relative;min-width:0;max-width:272px;padding:11px 16px 14px;border-radius:21px;background:var(--card);box-shadow:inset 0 -3px #5fd0cf,0 0 0 1.5px var(--rim),var(--drop);font-size:1.125rem;font-weight:800;line-height:1.27;text-align:left;text-wrap:balance}

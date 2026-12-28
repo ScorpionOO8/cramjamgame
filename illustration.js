@@ -1,12 +1,12 @@
-import {jlCrownAt} from './markers.js?v=396';
-import {hatInk} from './faces.js?v=396';
-import {School} from './creatures.js?v=396';
-import {jars} from './tentacles.js?v=396';
-import {doorPoint} from './rules.js?v=396';
-import {fmtTime,longDate} from './model.js?v=396';
-import {resultPostcard} from './postcard.js?v=396';
-import {titleFor} from './titles.js?v=396';
-import {hand,BEAT} from './hand.js?v=396';
+import {jlCrownAt} from './markers.js?v=397';
+import {hatInk} from './faces.js?v=397';
+import {School} from './creatures.js?v=397';
+import {jars} from './tentacles.js?v=397';
+import {doorPoint} from './rules.js?v=397';
+import {fmtTime,longDate} from './model.js?v=397';
+import {resultPostcard} from './postcard.js?v=397';
+import {titleFor} from './titles.js?v=397';
+import {hand,BEAT} from './hand.js?v=397';
 const ink='#2b203e',tau=Math.PI*2;
 // Match the resting outline at the midpoint of the board critter size range.
 const boardInk=hatInk*.95*.86;
@@ -57,7 +57,7 @@ function stamp(x,name){
 export const dark=()=>document.documentElement.dataset.theme==='dark';
 export async function loadArt(){
   [details,art,icons,pieces,skin,tiles,spoiled,...logos]=await Promise.all([
-    image('details.webp?v=396'),json('img/atlas.json?v=396'),json('img/icons.json?v=396'),image('pieces.webp?v=396'),json('img/cast.json?v=396'),image('cast.webp?v=396'),image('jar-bad.webp?v=396'),image('logo.png'),image('logo-night.png')
+    image('details.webp?v=397'),json('img/atlas.json?v=397'),json('img/icons.json?v=397'),image('pieces.webp?v=397'),json('img/cast.json?v=397'),image('cast.webp?v=397'),image('jar-bad.webp?v=397'),image('logo.png'),image('logo-night.png')
   ]);
   skin.draw=stamp;skin.spoiled=spoiled;
 }
@@ -382,16 +382,13 @@ export class Drawing {
     return this.fills.length>0
   }
   // Thin rings around what a hint talks about, and four gold dots across the empty square to fill. Never a dot on an octopus.
-  drawHint(x,H,since){
+  // One ring for lessons and hints, as in the game. Its soft yellow lies behind the pieces and the octopi, and never over a burrow's hole.
+  drawHint(x,H,since,under){
     const breath=Math.sin(Math.PI*Math.max(0,Math.min(1,(since-180)/1380)))*3;
-    const ring=([a,b],r,color)=>{
-      x.beginPath();x.arc(a,b,r+breath,0,tau);
-      if(!dark()){x.strokeStyle='#50395499';x.lineWidth=5.1;x.stroke()}
-      x.strokeStyle=color;x.lineWidth=3.1;x.stroke()
-    };
-    const color='#ffd251';
-    for(const q of H.rings||[])ring(this.point(q),this.b.holes.flat().includes(q)?41:36,color);
-    for(const d of H.doors||[])ring(this.door(d),30,color);
+    const ring=([a,b],r)=>under?oval(x,a,b,r+breath,r+breath,'#ffe6784d'):(oval(x,a,b,r+breath,r+breath,null,'#794044',5.4),oval(x,a,b,r+breath,r+breath,null,'#ffcf3f',3.2));
+    for(const q of H.rings||[]){const hole=this.b.holes.flat().includes(q);if(!hole||!under)ring(this.point(q),hole?43:34)}
+    for(const d of H.doors||[])ring(this.door(d),32);
+    if(under)return;
     if(H.pin!=null||this.run.state.values[H.c])return;
     const [a,b]=this.center(H.c),line=dark()?'#130a1d':'#2a1636';
     for(let i=0;i<4;i++){
@@ -442,11 +439,12 @@ export class Drawing {
     (H?.squares||[]).forEach((c,i)=>{
       const [u,v]=this.center(c),q=Math.max(0,Math.min(1,(since-i*55)/260));
       // Pale squares by day need far more color than dark ones by night.
-      x.globalAlpha=(!H.wrong&&H.pin!=null?(night?.28:.5):(night?.42:.58))*q;rounded(x,u-47.5,v-47.5,95,95,17,'#ffd251');
+      x.globalAlpha=(!H.wrong&&H.pin!=null?(night?.28:.5):(night?.42:.58))*q;rounded(x,u-47.5,v-47.5,95,95,17,'#ffcf3f');
       // One to turn also gets a line.
       if(H.wrong){x.globalAlpha=.86*q;rounded(x,u-45.6,v-45.6,91.2,91.2,15.4,null,night?'#fff3b8':'#2a1636',3.4)}
       x.globalAlpha=1
     });
+    if(H)this.drawHint(x,H,since,true);
     B.holes.forEach((pair,i)=>{
       // Once an octopus reaches one end, both ends get a ring in its color: it is the same octopus over there.
       const o=pair.map(q=>r.at[q].arms.map(c=>this.school.owners[c]).find(Boolean)).find(Boolean),tone=o&&skin.tones[o.shade][0];
@@ -510,7 +508,7 @@ export function resultInfo(key,record,replay=false){
 }
 export async function card(key,record,again=false,place=''){
   const data={...resultInfo(key,record,again),comparison:place},m=data.weekly?2:data.party?1:0;
-  const [ollie]=await Promise.all([image('hero'+ +data.night+m+ +data.gold+'.webp?v=396'),document.fonts.ready]);
+  const [ollie]=await Promise.all([image('hero'+ +data.night+m+ +data.gold+'.webp?v=397'),document.fonts.ready]);
   return resultPostcard(data,logos[+data.night],x=>{
     x.drawImage(ollie,100,0,260,228);
     return {hold:data.weekly}
