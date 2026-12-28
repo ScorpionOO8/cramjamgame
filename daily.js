@@ -1,18 +1,18 @@
-import {loadArt,decorate,json,dark} from './illustration.js?v=387';
-import {makeBoard,readBoard,hintFor,solve,many,scoops,jarOver,jarLeft,tunnel} from './rules.js?v=387';
-import {Run,slot,clampWeek,today,longDate,dateLabel,shortDate,iso,weeks,fmtTime} from './model.js?v=387';
-import {Controls} from './controls.js?v=387';
-import {pageLink,tutorial,Cards,dayPieces} from './coach.js?v=387';
-import {Lesson,lessonBoard,pointShape} from './lesson.js?v=387';
-import {share,prepare,picture,caption} from './share.js?v=387';
-import {Scores} from './scores.js?v=387';
-import {arCountry as country} from './country.js?v=387';
+import {loadArt,decorate,json,dark} from './illustration.js?v=392';
+import {makeBoard,readBoard,hintFor,solve,many,scoops,jarOver,jarLeft,tunnel} from './rules.js?v=392';
+import {Run,slot,clampWeek,today,longDate,dateLabel,shortDate,iso,weeks,fmtTime} from './model.js?v=392';
+import {Controls} from './controls.js?v=392';
+import {pageLink,tutorial,Cards,dayPieces} from './coach.js?v=392';
+import {Lesson,lessonBoard,pointShape} from './lesson.js?v=392';
+import {share,prepare,picture,caption} from './share.js?v=392';
+import {Scores} from './scores.js?v=392';
+import {arCountry as country} from './country.js?v=392';
 
 const $=id=>document.getElementById(id);
 const sheet=$('sheet'),result=$('result'),playfield=$('playfield');
 const prefix='cj.daily.web.1.',memory=new Map(),cache=new Map();
 let calendarDate=today(),shapes,active,controls,run,lesson=null;
-let sequence=0,loaded=false,saving=true,timer,noticeTimer,pendingAnswer,answer,visibleResult;
+let sequence=0,loaded=false,saving=true,timer,noticeTimer,pendingAnswer,answer,waiting=[],visibleResult;
 const systemTheme=matchMedia('(prefers-color-scheme: dark)');
 const motion=matchMedia('(prefers-reduced-motion: reduce)');
 function read(id){
@@ -154,7 +154,7 @@ function available(key){return !!key&&!key.weekly&&key.i===calendarDate}
 async function loadWeek(w){
   if(w!==clampWeek(calendarDate))throw new RangeError('Not the current week');
   if(!cache.has(w)){
-    const url='weeks/'+iso(w*7).replaceAll('-','')+'.json?v=387';
+    const url='weeks/'+iso(w*7).replaceAll('-','')+'.json?v=392';
     cache.set(w,json(url).catch(e=>{cache.delete(w);throw e}))
   }
   return cache.get(w)
@@ -266,7 +266,7 @@ function leave(){
   peek(false);if(result.open)result.close();
   visibleResult=null;scores.hide();controls?.destroy();
   active=run=controls=answer=null;lastTick=null;
-  pendingAnswer?.terminate();pendingAnswer=null;
+  pendingAnswer?.terminate();pendingAnswer=null;waiting=[];
   notify('');$('hint').hidden=true;$('announce').textContent='';
   hideBubble();quiet();cards.clear();seen=calm()
 }
@@ -375,7 +375,7 @@ function trouble(){
   return i>=0?['This light hasn’t found its flower yet!',{door:B.flies[i][0]},lightSpots(i)]:null
 }
 // A mistake gets its word only if it is still there 2 s later. A full board that isn't solved says "So close!" after 0.8 s.
-const calm=()=>({full:false,loop:false,over:0,lack:0,bad:[],told:'',at:0});   // (told: the place a full board named last, and when)
+const calm=()=>({full:false,loop:false,over:0,lack:0,bad:[],told:false,at:0});   // (told: “So close!” has been said; at: when a full board last had its word)
 let seen=calm(),pending=0;
 function quiet(){clearTimeout(pending);pending=0}
 function later(ms,f){
@@ -409,10 +409,15 @@ function watch(){
   // Of several jars in trouble, talk about the one the last square touched.
   const near=(list,into)=>list.find(j=>last>=0&&V[last]&&B.edges[last][into?V[last]:3-V[last]].includes(j.p))||list[0];
   const jar=p=>run.view.jars.find(j=>j.p===p);
-  // Every change of a full board that still isn’t right gets a word: “So close!” the first time, “Almost!” after that. Words
+  // Every change of a full board that still isn’t right gets a word: “So close!” when one or two squares are wrong, “Almost!” the
+  // next time it is that close, “Not quite!” when there are more. Words
   // that the last square’s second tap wiped away before anyone could read them come back as they were.
   const again=!!was.told&&performance.now()-was.at>=1500;
-  if(full)later(800,()=>{const t=run.view.complete&&trouble();if(t){seen.told=JSON.stringify(t[1]);seen.at=performance.now();bubble((again?'Almost! ':'So close! ')+t[0],t[1],5200,t[2])}});
+  if(full)later(800,()=>solved(()=>{
+    const t=run.view.complete&&trouble();if(!t||!$('hint').hidden||document.querySelector('dialog[open]'))return;
+    const close=answer&&run.state.values.reduce((n,v,i)=>n+(run.B.mask[i]==='1'&&v!==answer[i]?1:0),0)<=2;
+    seen.told||=!!close;seen.at=performance.now();bubble((!close?'Not quite! ':again?'Almost! ':'So close! ')+t[0],t[1],5200,t[2])
+  }));
   else if(loop&&!was.loop&&!full)mistake('loop',()=>{const v=run.view;return v.loops.length&&
     [tunnel(B,run.state.values,v.loops)?'Oh no, a loop through the burrows! Flip a square to break it.':'Oh no, this octopus is going loopy! Flip a square to break the loop.',inLoop(v),loopSpots(v)]});
   else if(over.length>was.over&&!full){const {p,count}=near(over,true);mistake(count?'over':'empty',()=>{const j=jar(p);return j.left<0&&[jarOver(j),{pin:p}]})}
@@ -439,7 +444,7 @@ function toolbar(){
   $('clue').disabled=run.done||!!pendingAnswer
 }
 function changed(kind){
-  pendingAnswer?.terminate();pendingAnswer=null;
+  pendingAnswer?.terminate();pendingAnswer=null;waiting=[];
   dismiss();notify('');toolbar();save();
   if(lesson){
     lesson.turn(kind);
@@ -463,28 +468,30 @@ for(const [name,n] of [['undo',-1],['redo',1],['clear',0]]){
     if(n?run.moveHistory(n):run.clear()){controls.drawing.fills=[];controls.sync();changed(name)}
   }
 }
+// The answer is worked out once, by a helper of its own, when a hint or a full board first needs it. `then` runs when it is there, or can't be.
+// A move calls it off.
+function solved(then){
+  if(answer)return then();
+  waiting.push(then);if(pendingAnswer)return;
+  const start=run;
+  const show=solution=>{
+    if(start!==run||run.done)return;
+    pendingAnswer?.terminate();pendingAnswer=null;answer=solution;
+    toolbar();const all=waiting;waiting=[];for(const f of all)f()
+  };
+  const local=()=>{if(start===run&&!run.done)show(solve(run.B))};
+  if(!window.Worker)return local();
+  try{
+    pendingAnswer=new Worker('hint-worker.js?v=392',{type:'module'});
+    const worker=pendingAnswer;
+    worker.onmessage=e=>{if(worker===pendingAnswer)show(e.data)};
+    worker.onerror=e=>{e.preventDefault();if(worker===pendingAnswer)local()};
+    pendingAnswer.postMessage([run.B.jars.map(j=>[j.p,j.count]),run.B.mask,run.B.w,run.B.tags,run.B.hearts,run.B.holes,run.B.flies,run.B.clouds])
+  }catch{local()}
+}
 function suggest(){
   if(!run||run.done||lesson?.hint())return;
-  if(!answer){
-    const start=run;
-    const show=solution=>{
-      if(start!==run||run.done)return;
-      pendingAnswer?.terminate();pendingAnswer=null;answer=solution;
-      toolbar();
-      if(answer)suggest();else notify('Hint unavailable. Try again in a moment.')
-    };
-    const local=()=>{if(start===run&&!run.done)show(solve(run.B))};
-    if(!window.Worker)return local();
-    try{
-      pendingAnswer=new Worker('hint-worker.js?v=387',{type:'module'});
-      const worker=pendingAnswer;
-      worker.onmessage=e=>{if(worker===pendingAnswer)show(e.data)};
-      worker.onerror=e=>{e.preventDefault();if(worker===pendingAnswer)local()};
-      pendingAnswer.postMessage([run.B.jars.map(j=>[j.p,j.count]),run.B.mask,run.B.w,run.B.tags,run.B.hearts,run.B.holes,run.B.flies,run.B.clouds]);
-      toolbar()
-    }catch{local()}
-    return
-  }
+  if(!answer)return solved(()=>{if(answer)suggest();else notify('Hint unavailable. Try again in a moment.')}),toolbar();
   const q=hintFor(run.B,run.state.values,answer);if(!q)return;
   quiet();hideBubble();run.hint();save();toolbar();$('advice').textContent=together(q.text);$('hint').hidden=false;controls.updateHint(q)
 }
@@ -623,7 +630,7 @@ $('see-result').onclick=()=>{
 $('newday').onclick=()=>{if(run)run.late=false;renew()};
 $('get-app').onclick=()=>{
   const panel=open('app','Coming soon');
-  panel.innerHTML='<img class="app-ollie" src="img/ollie0.png?v=387" alt=""><p>The full app will include 150 levels, Endless mode and a weekly Challenge. Until then, a new Daily opens here at midnight.</p>'
+  panel.innerHTML='<img class="app-ollie" src="img/ollie0.png?v=392" alt=""><p>The full app will include 150 levels, Endless mode and a weekly Challenge. Until then, a new Daily opens here at midnight.</p>'
 };
 // Older browsers may ignore closedby or send a non-cancelable close request.
 result.addEventListener('cancel',e=>e.preventDefault());
