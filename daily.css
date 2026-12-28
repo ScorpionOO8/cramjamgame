@@ -255,7 +255,7 @@ dialog::backdrop{background:#1513328c;backdrop-filter:blur(3px)}
 #jcard{position:fixed;inset:0;z-index:20;pointer-events:none}
 #jcard .jc-dim{position:absolute;inset:0;background:#1e122861;pointer-events:auto;animation:jcfade .2s ease-out}
 #jcard .jc{position:absolute;left:50%;top:50%;translate:-50% -50%;width:min(calc(100% - 28px),400px);pointer-events:auto;background:var(--card);color:var(--ink);border-radius:21px;overflow:auto;text-align:left;
- box-shadow:0 0 0 1.5px var(--rim),0 2.8px 0 1px #1b12332e;animation:jcin .24s cubic-bezier(.2,.9,.3,1.15)}
+ box-shadow:inset 0 -3px #5fd0cf,0 0 0 1.5px var(--rim),0 2.8px 0 1px #1b12332e;animation:jcin .24s cubic-bezier(.2,.9,.3,1.15)}
 #jcard.mech .jc{--ic:62px;--gap:15px;--pad:18px;max-height:calc(100dvh - 16px);display:flex;flex-direction:column;gap:var(--gap);padding:var(--pad) var(--pad) calc(var(--pad) - 1px);width:min(calc(100% - 32px),380px);outline:none}
 #jcard.mech .jc-row{display:flex;gap:14px;align-items:center;flex:none}
 #jcard.mech .jc-row canvas{flex:none;width:var(--ic);height:var(--ic)}
@@ -307,10 +307,10 @@ kbd{display:grid;place-items:center;min-width:27px;height:27px;box-sizing:border
 #guide{align-self:end;display:flex;align-items:center;justify-content:center;gap:13px;width:100%;min-height:98px;padding-bottom:8px;pointer-events:none;position:relative;z-index:3}
 #guide[hidden]{display:flex!important;visibility:hidden}
 #playfield:not(.lesson) #guide{display:none!important}
-#guide i{flex:none;width:112px;height:112px;margin:-12px -9px -12px -12px;background:url("img/guide.webp?v=393") 0 0/300% 200%;animation:bob 2.25s ease-in-out infinite alternate,blink 3.9s step-end infinite}
+#guide i{flex:none;width:112px;height:112px;margin:-12px -9px -12px -12px;background:url("img/guide.webp?v=396") 0 0/300% 200%;animation:bob 2.25s ease-in-out infinite alternate,blink 3.9s step-end infinite}
 #guide.happy i{background-position:100% 0;animation:bob 2.25s ease-in-out infinite alternate}
 :root[data-theme=dark] #guide i{background-position-y:100%}
-#guide p{position:relative;min-width:0;max-width:272px;padding:11px 16px 14px;border-radius:21px;background:var(--card);box-shadow:inset 0 -3.1px var(--lip),0 0 0 1.5px var(--rim),var(--drop);font-size:1.125rem;font-weight:800;line-height:1.27;text-align:left;text-wrap:balance}
+#guide p{position:relative;min-width:0;max-width:272px;padding:11px 16px 14px;border-radius:21px;background:var(--card);box-shadow:inset 0 -3px #5fd0cf,0 0 0 1.5px var(--rim),var(--drop);font-size:1.125rem;font-weight:800;line-height:1.27;text-align:left;text-wrap:balance}
 /* A line may ask for a break of its own. */
 #guide span{white-space:pre-line}
 #guide svg{position:absolute;left:0;top:50%;overflow:visible;transform-origin:0 0;transform:rotate(90deg)}
