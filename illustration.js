@@ -1,12 +1,12 @@
-import {jlCrownAt} from './markers.js?v=385';
-import {hatInk} from './faces.js?v=385';
-import {School} from './creatures.js?v=385';
-import {jars} from './tentacles.js?v=385';
-import {doorPoint} from './rules.js?v=385';
-import {fmtTime,longDate} from './model.js?v=385';
-import {resultPostcard} from './postcard.js?v=385';
-import {titleFor} from './titles.js?v=385';
-import {hand,BEAT} from './hand.js?v=385';
+import {jlCrownAt} from './markers.js?v=387';
+import {hatInk} from './faces.js?v=387';
+import {School} from './creatures.js?v=387';
+import {jars} from './tentacles.js?v=387';
+import {doorPoint} from './rules.js?v=387';
+import {fmtTime,longDate} from './model.js?v=387';
+import {resultPostcard} from './postcard.js?v=387';
+import {titleFor} from './titles.js?v=387';
+import {hand,BEAT} from './hand.js?v=387';
 const ink='#2b203e',tau=Math.PI*2;
 // Match the resting outline at the midpoint of the board critter size range.
 const boardInk=hatInk*.95*.86;
@@ -57,7 +57,7 @@ function stamp(x,name){
 export const dark=()=>document.documentElement.dataset.theme==='dark';
 export async function loadArt(){
   [details,art,icons,pieces,skin,tiles,spoiled,...logos]=await Promise.all([
-    image('details.webp?v=385'),json('img/atlas.json?v=385'),json('img/icons.json?v=385'),image('pieces.webp?v=385'),json('img/cast.json?v=385'),image('cast.webp?v=385'),image('jar-bad.webp?v=385'),image('logo.png'),image('logo-night.png')
+    image('details.webp?v=387'),json('img/atlas.json?v=387'),json('img/icons.json?v=387'),image('pieces.webp?v=387'),json('img/cast.json?v=387'),image('cast.webp?v=387'),image('jar-bad.webp?v=387'),image('logo.png'),image('logo-night.png')
   ]);
   skin.draw=stamp;skin.spoiled=spoiled;
 }
@@ -219,6 +219,17 @@ function drawLight(x,beam,{points,turns,color,bad,open},time,now){
     x.moveTo(ex-6,ey-6);x.lineTo(ex+6,ey+6);x.moveTo(ex+6,ey-6);x.lineTo(ex-6,ey+6);x.stroke()
   }
   x.restore()
+}
+
+// Six sparkles fly up one after the other, about two seconds in all, and again for as long as a win is celebrated.
+const starGap=200,starLife=850,starRound=6*starGap,starShow=starRound+starLife;
+function flowerStars(since,won,finale){
+  const list=[];
+  for(let k=0;k<6;k++){
+    const at=k*starGap+Math.floor((since-k*starGap)/starRound)*starRound,f=(since-at)/starLife;
+    if(at>=0&&f<1&&(at<starRound||won>=0&&at>=since-won&&at<=since-won+finale-starLife))list.push([k,f])
+  }
+  return list
 }
 
 export class Drawing {
@@ -455,12 +466,12 @@ export class Drawing {
     B.flies.forEach(([d,end],i)=>{
       const {beam,up}=lights[i],[c,e0]=this.door(end),e=e0-up,age=beam.lit?now-beam.lit:0;
       if(beam.lit){
-        const u=t?Math.min(1,age/420)-1:0,pop=1+3.2*u*u*u+2.2*u*u;if(age<420)growing=true;
+        const u=t?Math.min(1,age/420)-1:0,pop=1+3.2*u*u*u+2.2*u*u;if(age<starShow+60)growing=true;
         sprite(x,'lit'+i,c,e,78*(.45+.55*pop),t?.06*Math.sin(t/625+i*2):0);
-        if(t)for(let k=0;k<3;k++){
-          const f=(Math.floor(now/240)+k*2)%6;if(f>2)continue;
-          const a=k*2.1+i,R=(23+f*2.4)*.9;
-          spark(x,c+Math.cos(a)*R,e-1.1+Math.sin(a)*R,[2.2,3.6,2][f]*.9,'#ffe27a',night?'#130a1d':'#2a1636')
+        // The tiny sparkles come as the light arrives, and again with the end of the game, as in the game itself.
+        if(t)for(const [k,f] of flowerStars(age,this.run.view.won?now-this.school.win:-1,this.school.finale)){
+          const a=k*2.4+i-1.9,R=(21+11*(1-(1-f)**2))*.9,z=4.4*Math.sin(Math.PI*f)**.7*.9;
+          if(z>.4)spark(x,c+Math.cos(a)*R,e-1.1+Math.sin(a)*R,z,'#ffe27a',night?'#130a1d':'#2a1636')
         }
       }else sprite(x,'bud'+i,c,e,76,t?.05*Math.sin(t/625+i*2):0);
       const [a,b]=this.door(d);
@@ -499,7 +510,7 @@ export function resultInfo(key,record,replay=false){
 }
 export async function card(key,record,again=false,place=''){
   const data={...resultInfo(key,record,again),comparison:place},m=data.weekly?2:data.party?1:0;
-  const [ollie]=await Promise.all([image('hero'+ +data.night+m+ +data.gold+'.webp?v=385'),document.fonts.ready]);
+  const [ollie]=await Promise.all([image('hero'+ +data.night+m+ +data.gold+'.webp?v=387'),document.fonts.ready]);
   return resultPostcard(data,logos[+data.night],x=>{
     x.drawImage(ollie,100,0,260,228);
     return {hold:data.weekly}

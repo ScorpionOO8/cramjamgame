@@ -1,4 +1,4 @@
-import {readBoard} from './rules.js?v=385';
+import {readBoard} from './rules.js?v=387';
 export const epoch=Date.UTC(2026,10,29), dayMs=86400000, weeks=109;
 export const weekdays=['Sun','Mon','Tue','Wed','Thu','Fri','Sat','Challenge'];
 export const fullDays=['Sunday Party','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Weekly Challenge'];
@@ -27,16 +27,6 @@ export function slot(w,d){
   const weekly=d===7,i=w*7+Math.min(d,6),day=iso(i),id=(weekly?'bonus':'day')+'='+day;
   const label=weekly?'Weekly Challenge':d===0?'Sunday Party':fullDays[d];
   return {w,d,i,id,day,weekly,number:weekly?w+1:i+1,label,release:weekly?w*7:i};
-}
-export function parseLink(search){
-  const params=new URLSearchParams(search);
-  const weekly=params.has('bonus'),k=weekly?'bonus':'day';
-  if(!params.has(k))return null;
-  const s=params.get(k);
-  if(!/^\d{4}-\d\d-\d\d$/.test(s)||params.getAll(k).length!==1||weekly&&params.has('day'))return false;
-  const i=(Date.parse(s+'T00:00:00Z')-epoch)/dayMs;
-  if(!Number.isInteger(i)||i<0||i>=7*weeks||iso(i)!==s||weekly&&i%7!==6)return false;
-  return slot(Math.floor(i/7),weekly?7:i%7);
 }
 // Always the real address, wherever the page is being looked at.
 export const gameLink=key=>'https://cramjamgame.com/?'+key.id;

@@ -1,12 +1,12 @@
-import {loadArt,decorate,json,dark} from './illustration.js?v=385';
-import {makeBoard,readBoard,hintFor,solve,many,scoops,jarOver,jarLeft,tunnel} from './rules.js?v=385';
-import {Run,slot,parseLink,clampWeek,today,longDate,dateLabel,shortDate,iso,weeks,fmtTime} from './model.js?v=385';
-import {Controls} from './controls.js?v=385';
-import {pageLink,tutorial,Cards,dayPieces} from './coach.js?v=385';
-import {Lesson,lessonBoard,pointShape} from './lesson.js?v=385';
-import {share,prepare,picture,caption} from './share.js?v=385';
-import {Scores} from './scores.js?v=385';
-import {arCountry as country} from './country.js?v=385';
+import {loadArt,decorate,json,dark} from './illustration.js?v=387';
+import {makeBoard,readBoard,hintFor,solve,many,scoops,jarOver,jarLeft,tunnel} from './rules.js?v=387';
+import {Run,slot,clampWeek,today,longDate,dateLabel,shortDate,iso,weeks,fmtTime} from './model.js?v=387';
+import {Controls} from './controls.js?v=387';
+import {pageLink,tutorial,Cards,dayPieces} from './coach.js?v=387';
+import {Lesson,lessonBoard,pointShape} from './lesson.js?v=387';
+import {share,prepare,picture,caption} from './share.js?v=387';
+import {Scores} from './scores.js?v=387';
+import {arCountry as country} from './country.js?v=387';
 
 const $=id=>document.getElementById(id);
 const sheet=$('sheet'),result=$('result'),playfield=$('playfield');
@@ -154,7 +154,7 @@ function available(key){return !!key&&!key.weekly&&key.i===calendarDate}
 async function loadWeek(w){
   if(w!==clampWeek(calendarDate))throw new RangeError('Not the current week');
   if(!cache.has(w)){
-    const url='weeks/'+iso(w*7).replaceAll('-','')+'.json?v=385';
+    const url='weeks/'+iso(w*7).replaceAll('-','')+'.json?v=387';
     cache.set(w,json(url).catch(e=>{cache.delete(w);throw e}))
   }
   return cache.get(w)
@@ -476,7 +476,7 @@ function suggest(){
     const local=()=>{if(start===run&&!run.done)show(solve(run.B))};
     if(!window.Worker)return local();
     try{
-      pendingAnswer=new Worker('hint-worker.js?v=385',{type:'module'});
+      pendingAnswer=new Worker('hint-worker.js?v=387',{type:'module'});
       const worker=pendingAnswer;
       worker.onmessage=e=>{if(worker===pendingAnswer)show(e.data)};
       worker.onerror=e=>{e.preventDefault();if(worker===pendingAnswer)local()};
@@ -492,7 +492,7 @@ $('clue').onclick=()=>{
   suggest()
 };
 
-async function enter({redirected=false}={}){
+async function enter(){
   const seq=++sequence;
   leave();calendarDate=today();
   const key=initial();
@@ -525,7 +525,6 @@ async function enter({redirected=false}={}){
       run.done=true;run.finish=archive.record;run.replay=false
     }
     if(!run.moved&&!run.done&&prefs.look?.id===lookId()&&prefs.look.ms>0)run.clock=prefs.look.ms;
-    if(redirected&&!finished)notify('This link opens today’s free puzzle.',3200);
     $('puzzle-date').dateTime=key.day;
     $('puzzle-date').textContent=dateLabel(key.i);
     $('stage').setAttribute('aria-label','Daily puzzle, '+longDate(key));
@@ -624,7 +623,7 @@ $('see-result').onclick=()=>{
 $('newday').onclick=()=>{if(run)run.late=false;renew()};
 $('get-app').onclick=()=>{
   const panel=open('app','Coming soon');
-  panel.innerHTML='<img class="app-ollie" src="img/ollie0.png?v=385" alt=""><p>The full app will include 150 levels, Endless mode and a weekly Challenge. Until then, a new Daily opens here at midnight.</p>'
+  panel.innerHTML='<img class="app-ollie" src="img/ollie0.png?v=387" alt=""><p>The full app will include 150 levels, Endless mode and a weekly Challenge. Until then, a new Daily opens here at midnight.</p>'
 };
 // Older browsers may ignore closedby or send a non-cancelable close request.
 result.addEventListener('cancel',e=>e.preventDefault());
@@ -649,8 +648,8 @@ document.addEventListener('keydown',e=>{
 });
 function route(){
   calendarDate=today();
-  const key=parseLink(location.search);
-  return enter({redirected:key!==null&&!available(key)})
+  // An address with another day in it (a friend's link, yesterday's tab) opens today's puzzle too. The date above the board says so.
+  return enter()
 }
 window.addEventListener('popstate',()=>{if(loaded&&!lesson)route()});
 function loadError(){
