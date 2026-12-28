@@ -1,12 +1,12 @@
-import {jlCrownAt} from './markers.js?v=362';
-import {hatInk} from './faces.js?v=362';
-import {School} from './creatures.js?v=362';
-import {jars} from './tentacles.js?v=362';
-import {doorPoint} from './rules.js?v=362';
-import {fmtTime,longDate} from './model.js?v=362';
-import {resultPostcard} from './postcard.js?v=362';
-import {titleFor} from './titles.js?v=362';
-import {hand,BEAT} from './hand.js?v=362';
+import {jlCrownAt} from './markers.js?v=385';
+import {hatInk} from './faces.js?v=385';
+import {School} from './creatures.js?v=385';
+import {jars} from './tentacles.js?v=385';
+import {doorPoint} from './rules.js?v=385';
+import {fmtTime,longDate} from './model.js?v=385';
+import {resultPostcard} from './postcard.js?v=385';
+import {titleFor} from './titles.js?v=385';
+import {hand,BEAT} from './hand.js?v=385';
 const ink='#2b203e',tau=Math.PI*2;
 // Match the resting outline at the midpoint of the board critter size range.
 const boardInk=hatInk*.95*.86;
@@ -57,7 +57,7 @@ function stamp(x,name){
 export const dark=()=>document.documentElement.dataset.theme==='dark';
 export async function loadArt(){
   [details,art,icons,pieces,skin,tiles,spoiled,...logos]=await Promise.all([
-    image('details.webp?v=362'),json('img/atlas.json?v=362'),json('img/icons.json?v=362'),image('pieces.webp?v=362'),json('img/cast.json?v=362'),image('cast.webp?v=362'),image('jar-bad.webp?v=362'),image('logo.png'),image('logo-night.png')
+    image('details.webp?v=385'),json('img/atlas.json?v=385'),json('img/icons.json?v=385'),image('pieces.webp?v=385'),json('img/cast.json?v=385'),image('cast.webp?v=385'),image('jar-bad.webp?v=385'),image('logo.png'),image('logo-night.png')
   ]);
   skin.draw=stamp;skin.spoiled=spoiled;
 }
@@ -185,7 +185,7 @@ function spark(x,cx,cy,r,color,line,turn=0,stretch=1){
 }
 const mix=(a,b,t)=>'rgb('+[1,3,5].map(i=>{const u=parseInt(a.slice(i,i+2),16);return Math.round(u+(parseInt(b.slice(i,i+2),16)-u)*t)})+')';
 const lighter=(c,t)=>'rgb('+[1,3,5].map(i=>{const v=parseInt(c.slice(i,i+2),16);return Math.round(v+(255-v)*t)})+')';
-// The light runs along its way as the way changes: beam holds how far it has come. points[1..turns] are the squares it bounces in.
+// The light stands still, as in the game. Only its end moves, over to the next arm: beam holds how far it has come. points[1..turns] are the squares it bounces in.
 function drawLight(x,beam,{points,turns,color,bad,open},time,now){
   const line=dark()?'#130a1d':'#2a1636',c=bad?'#ff4468':color,pts=[points[0]],legs=[];
   for(let i=1;i<points.length;i++)legs.push(Math.hypot(points[i][0]-points[i-1][0],points[i][1]-points[i-1][1]));
@@ -199,21 +199,20 @@ function drawLight(x,beam,{points,turns,color,bad,open},time,now){
   x.save();x.lineJoin=x.lineCap='round';
   const pass=(w,fill,alpha=1)=>{x.globalAlpha=alpha;x.lineWidth=w;x.strokeStyle=fill;x.stroke(way);x.globalAlpha=1};
   pass(22,c,.2);pass(6.8+2*boardInk,line);pass(6.8,c);pass(3,lighter(c,.62));
-  if(time){x.setLineDash([7,17]);x.lineDashOffset=-(time*.075)%24;pass(3,'#ffffff');x.setLineDash([])}
+  pass(1.7,'#ffffff',.9);
   let d=0;
   turns.forEach((v,k)=>{
     d+=legs[k];if(beam.len<d-1)return;
     const [a,b]=points[k+1],u=v===1?[Math.SQRT1_2,Math.SQRT1_2]:[Math.SQRT1_2,-Math.SQRT1_2];
-    const age=Math.min(1,(beam.len-d)/90),r=(6.3+(time?(Math.floor(now/170+k)%2)*1.1:0))*(1+(time?.9*Math.sin(Math.PI*age):0));
+    const age=Math.min(1,(beam.len-d)/Math.max(1,Math.min(90,legs.reduce((a,b)=>a+b,0)-d))),r=6.8*(1+(time?.9*Math.sin(Math.PI*age):0));
     x.strokeStyle='#ffffff';x.lineWidth=4.2;
     x.beginPath();x.moveTo(a-u[0]*10,b-u[1]*10);x.lineTo(a+u[0]*10,b+u[1]*10);x.stroke();
     spark(x,a,b,r,c,line,Math.atan2(u[1],u[0]),1.75)
   });
   const [ex,ey]=points.at(-1);
   if(beam.full&&open){
-    const p=time?1+.12*(Math.floor(now/220)%2):1;
-    x.globalAlpha=.25;oval(x,ex,ey,19*p,19*p,c);x.globalAlpha=1;
-    oval(x,ex,ey,9*p+boardInk,9*p+boardInk,line);oval(x,ex,ey,9*p,9*p,c);oval(x,ex-1,ey-1.4,4.4,4.4,'#fffbe0')
+    x.globalAlpha=.25;oval(x,ex,ey,19,19,c);x.globalAlpha=1;
+    oval(x,ex,ey,9+boardInk,9+boardInk,line);oval(x,ex,ey,9,9,c);oval(x,ex-1,ey-1.4,4.4,4.4,'#fffbe0')
   }
   if(beam.full&&bad)for(const [w,fill] of [[8,line],[4,'#ffffff']]){
     x.strokeStyle=fill;x.lineWidth=w;x.beginPath();
@@ -330,21 +329,26 @@ export class Drawing {
     if(f.lit){const e=this.door(end);e[1]-=2;points.push(e)}
     else if(f.exit!=null&&f.exit>=0)points.push(this.door(f.exit,0),this.door(f.exit));
     else if(f.next!=null)points.push(this.center(f.next));
-    if(points.length>1){const [a,b]=points;if(Math.abs(a[0]-b[0])>Math.abs(a[1]-b[1]))a[1]=b[1];else a[0]=b[0]}
+    // (its two ends go straight too, in line with the square beside them)
+    const line=(a,b)=>{if(Math.abs(a[0]-b[0])>Math.abs(a[1]-b[1]))a[1]=b[1];else a[0]=b[0]};
+    if(points.length>1){line(points[0],points[1]);for(let k=f.route.length+1;k<points.length;k++)line(points[k],points[k-1])}
     const legs=points.slice(1).map((p,k)=>Math.hypot(p[0]-points[k][0],p[1]-points[k][1])),total=legs.reduce((a,b)=>a+b,0);
     const key=f.route.map(c=>c+':'+V[c]).join()+f.exit+f.next;
-    const beam=this.beams[i]??={key,len:0,was:points,at:now,lit:0};
+    // It crosses to the next arm in a time one can follow, a long way in seven tenths of a second at most.
+    const pace=len=>Math.max(.5,(total-len)/700),beam=this.beams[i]??={key,len:0,was:points,at:now,lit:0,pace:pace(0)};
     if(beam.key!==key){
       // It keeps the part of its way that is still the same.
-      let same=0;
-      for(let k=1;k<Math.min(beam.was.length,points.length);k++){
+      let same=0,k=1;
+      for(;k<Math.min(beam.was.length,points.length);k++){
         if(Math.hypot(beam.was[k][0]-points[k][0],beam.was[k][1]-points[k][1])>9)break;
         same+=legs[k-1]
       }
-      beam.len=Math.min(beam.len,same);beam.key=key;beam.was=points
+      beam.len=Math.min(beam.len,same);beam.was=points;beam.pace=pace(beam.len);
+      // It waits until a new arm has reached the middle of its square, then bounces off it.
+      const c=f.route[k-2];beam.go=c!=null&&!beam.key.split(',').some(q=>q.startsWith(c+':'+V[c]))&&!this.run.view.won?now+150:0;beam.key=key
     }
     const dt=Math.max(0,Math.min(40,now-beam.at));beam.at=now;
-    beam.len=this.quiet?total:Math.min(total,beam.len+dt*(this.pace||2.4));
+    if(this.quiet||!(now<beam.go))beam.len=this.quiet?total:Math.min(total,beam.len+dt*(this.run.view.won?this.pace:beam.pace));
     beam.full=beam.len>=total-1;
     if(!beam.full||!f.lit)beam.lit=0;else if(!beam.lit)beam.lit=now;
     // The whole light goes up and down in its square shape, with its octopi, its firefly and its flower.
@@ -495,7 +499,7 @@ export function resultInfo(key,record,replay=false){
 }
 export async function card(key,record,again=false,place=''){
   const data={...resultInfo(key,record,again),comparison:place},m=data.weekly?2:data.party?1:0;
-  const [ollie]=await Promise.all([image('hero'+ +data.night+m+ +data.gold+'.webp?v=362'),document.fonts.ready]);
+  const [ollie]=await Promise.all([image('hero'+ +data.night+m+ +data.gold+'.webp?v=385'),document.fonts.ready]);
   return resultPostcard(data,logos[+data.night],x=>{
     x.drawImage(ollie,100,0,260,228);
     return {hold:data.weekly}
