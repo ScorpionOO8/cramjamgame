@@ -1,4 +1,4 @@
-import {portrait,behind,castHead,features,markings,choosePose,hatInk} from './faces.js?v=397';
+import {portrait,behind,castHead,features,markings,choosePose,hatInk} from './faces.js?v=400';
 const pi=Math.PI,turn=2*pi;
 // How far the two tips of a ring stay from the middle of its last cell.
 export const tipGap=8;
@@ -25,9 +25,10 @@ function disk(body,x,y,r){
 
 // Stroke a taper using two rails normal to the centerline. The three passes
 // share the normals, so the darker underside never detaches from a curl.
-function skin(b,P,cup=true,small=false){
+// first: how far along its first dot sits. A branch begins on the leg it leaves, and that one's dots do for both until they have parted.
+function skin(b,P,cup=true,small=false,first=small?8:4){
   const n=P.length;if(n<2)return;
-  let left=small?8:4,sign=1;
+  let left=first,sign=1;
   for(let i=0;i<n;i++){
     const p=P[i],a=P[Math.max(0,i-1)],c=P[Math.min(i+1,n-1)];
     const dx=c[0]-a[0],dy=c[1]-a[1],r=Math.hypot(dx,dy)||1;
@@ -193,8 +194,11 @@ function movingArm(scene,o,h,f,line,index){
         const prev=s.branch.from<0?root:pin(s.branch.from);
         const n=Math.hypot(prev[0]-from[0],prev[1]-from[1])||1;
         const dist=Math.min(n*.43,29);
-        part.pts.push(s.branch.stroke||[from[0]+(prev[0]-from[0])*dist/n,from[1]+(prev[1]-from[1])*dist/n,first[2]]);
-        turnAt=from
+        const stem=s.branch.stroke||[from[0]+(prev[0]-from[0])*dist/n,from[1]+(prev[1]-from[1])*dist/n,first[2]];
+        // Its round end lies inside the leg it leaves, or it would show as a bump. A few steps on it is as thick as ever.
+        const far=Math.hypot(from[0]-stem[0],from[1]-stem[1])||1,go=Math.min(.3,8/far);
+        part.pts.push([stem[0],stem[1],stem[2]*.6],[mix(stem[0],from[0],go),mix(stem[1],from[1],go),stem[2]]);
+        part.fork=true;turnAt=from
       }
     }
     if(part.loop!==piece.loop||part.tint[0]!==piece.tint[0]){
@@ -334,13 +338,13 @@ export function paintCast(x,scene,f){
     const body=layer(h.armInk);body.tint=h.tint;
     const start=layers.length;
     h.tree.lines.forEach((line,num)=>{
-      for(const {tint,pts,loop} of movingArm(scene,o,h,f,line,num)){
+      for(const {tint,pts,loop,fork} of movingArm(scene,o,h,f,line,num)){
         if(pts.length<2)continue;
         relax(pts);
         const target=tint===h.tint?body:layer(h.armInk);
         target.tint=tint;target.loop=loop;
         if(target!==body)layers.push(target);
-        skin(target,pts);
+        skin(target,pts,true,false,fork?34:4);
         if(h.tree.tips>=7&&pts.length>=4&&Math.hypot(pts[0][0]-h.x,pts[0][1]-h.y)<12)
           h.roots[+(pts[1][1]>h.y)]=pts
       }
@@ -422,7 +426,10 @@ export function jars(x,school,night,now,still){
       x.translate(0,6.8);x.scale(.76,.94);markings(x,h);features(x,h);
       x.restore();
       paint(x,'jar'+f+j.count+'1');
-      x.save();x.beginPath();x.rect(-32,-29,64,55);x.rect(-14,-16.2,28,43);x.clip('evenodd');
+      // The box ends on whole dots of the screen, or a hair of ink stays along its edge.
+      const m=x.getTransform(),dot=(v,k,e)=>m.b?v:(Math.round(v*k+e)-e)/k;
+      const l=dot(-32,m.a,m.e),t=dot(-29,m.d,m.f),r=dot(32,m.a,m.e),u=dot(26,m.d,m.f);
+      x.save();x.beginPath();x.rect(l,t,r-l,u-t);x.rect(-14,-16.2,28,43);x.clip('evenodd');
       x.scale(1/size,1/size);x.translate(-x0,-y0);
       outline(x,layers,h.ink);coat(x,layers);x.restore();
       const bias=L.b.corners[j.p].reduce((sum,[c,v])=>school.values[c]===v?sum+Math.sign(L.center(c)[0]-x0):sum,0);
