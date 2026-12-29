@@ -1,12 +1,12 @@
-import {loadArt,decorate,json,dark} from './illustration.js?v=412';
-import {makeBoard,readBoard,hintFor,solve,many,scoops,jarOver,jarLeft,tunnel} from './rules.js?v=412';
-import {Run,slot,clampWeek,today,longDate,dateLabel,shortDate,iso,weeks,fmtTime} from './model.js?v=412';
-import {Controls} from './controls.js?v=412';
-import {pageLink,tutorial,Cards,dayPieces} from './coach.js?v=412';
-import {Lesson,lessonBoard,pointShape} from './lesson.js?v=412';
-import {share,prepare,picture,caption} from './share.js?v=412';
-import {Scores} from './scores.js?v=412';
-import {arCountry as country} from './country.js?v=412';
+import {loadArt,decorate,json,dark} from './illustration.js?v=417';
+import {makeBoard,readBoard,hintFor,solve,many,scoops,jarOver,jarLeft,tunnel} from './rules.js?v=417';
+import {Run,slot,clampWeek,today,longDate,dateLabel,shortDate,iso,weeks,fmtTime} from './model.js?v=417';
+import {Controls} from './controls.js?v=417';
+import {pageLink,tutorial,Cards,dayPieces} from './coach.js?v=417';
+import {Lesson,lessonBoard,pointShape} from './lesson.js?v=417';
+import {share,prepare,picture,caption} from './share.js?v=417';
+import {Scores} from './scores.js?v=417';
+import {arCountry as country} from './country.js?v=417';
 
 const $=id=>document.getElementById(id);
 const sheet=$('sheet'),result=$('result'),playfield=$('playfield');
@@ -154,7 +154,7 @@ function available(key){return !!key&&!key.weekly&&key.i===calendarDate}
 async function loadWeek(w){
   if(w!==clampWeek(calendarDate))throw new RangeError('Not the current week');
   if(!cache.has(w)){
-    const url='weeks/'+iso(w*7).replaceAll('-','')+'.json?v=412';
+    const url='weeks/'+iso(w*7).replaceAll('-','')+'.json?v=417';
     cache.set(w,json(url).catch(e=>{cache.delete(w);throw e}))
   }
   return cache.get(w)
@@ -482,7 +482,7 @@ function solved(then){
   const local=()=>{if(start===run&&!run.done)show(solve(run.B))};
   if(!window.Worker)return local();
   try{
-    pendingAnswer=new Worker('hint-worker.js?v=412',{type:'module'});
+    pendingAnswer=new Worker('hint-worker.js?v=417',{type:'module'});
     const worker=pendingAnswer;
     worker.onmessage=e=>{if(worker===pendingAnswer)show(e.data)};
     worker.onerror=e=>{e.preventDefault();if(worker===pendingAnswer)local()};
@@ -630,7 +630,7 @@ $('see-result').onclick=()=>{
 $('newday').onclick=()=>{if(run)run.late=false;renew()};
 $('get-app').onclick=()=>{
   const panel=open('app','Coming soon');
-  panel.innerHTML='<img class="app-ollie" src="img/ollie0.png?v=412" alt=""><p>The full app will include 150 levels, Endless mode and a weekly Challenge. Until then, a new Daily opens here at midnight.</p>'
+  panel.innerHTML='<img class="app-ollie" src="img/ollie0.png?v=417" alt=""><p>The full app will include 150 levels, Endless mode and a weekly Challenge. Until then, a new Daily opens here at midnight.</p>'
 };
 // Older browsers may ignore closedby or send a non-cancelable close request.
 result.addEventListener('cancel',e=>e.preventDefault());

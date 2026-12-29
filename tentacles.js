@@ -1,4 +1,4 @@
-import {portrait,behind,castHead,features,markings,choosePose,hatInk} from './faces.js?v=412';
+import {portrait,behind,castHead,features,markings,choosePose,hatInk} from './faces.js?v=417';
 const pi=Math.PI,turn=2*pi;
 // How far the two tips of a ring stay from the middle of its last cell.
 export const tipGap=8;
@@ -23,50 +23,36 @@ function disk(body,x,y,r){
   spot(body.edge,x,y,r+body.armInk*k);spot(body.shade,x,y,r);spot(body.light,x,y-k,r-k);
 }
 
-// Where the first dot of a branch sits: one step from the row of the leg it leaves, so that the two meet with no gap and none crowded.
-// Measured from the line of that row, not from its single dots, and with a soft limit, because legs sway.
-function meet(P,rows){
-  const [u,v]=P[0],lines=[];
-  for(const row of rows)row.forEach((a,i)=>{
-    const b=row[i+1]||a;
-    if(Math.abs(a[0]-u)<100&&Math.abs(a[1]-v)<100&&Math.hypot(b[0]-a[0],b[1]-a[1])<30)lines.push([a[0],a[1],b[0]-a[0],b[1]-a[1]])
+// Suckers grow on the leg: each has its own fixed place along it. Where two legs run together the one drawn first lies on top, so what is
+// under it can't be seen. As the legs move it covers them or lets them out again. Nothing slides along, spreads out or squeezes together.
+// near: the pieces of the legs on top round a place. peep: how far a point looks out from under them, and which way is out.
+function near(tubes,u,v){
+  const lines=[];
+  for(const P of tubes)P.forEach((a,i)=>{
+    const b=P[i+1];
+    if(b&&Math.abs(a[0]-u)<130&&Math.abs(a[1]-v)<130)lines.push([a[0],a[1],b[0]-a[0],b[1]-a[1],a[2],b[2]-a[2]])
   });
-  let s=4,at=0,start=4,sign=1;
-  for(let i=1;i<P.length&&s<=90;i++){
-    const a=P[i-1],b=P[i],ex=b[0]-a[0],ey=b[1]-a[1],d=Math.hypot(ex,ey);
-    if(d<.001)continue;
-    if(Math.abs(ex)>.15*d)sign=ex<0?1:-1;
-    for(;s<=at+d&&s<=90;s+=2){
-      const t=(s-at)/d,h=sign*mix(a[2],b[2],t)*.42/d,x=a[0]+t*ex+h*ey,y=a[1]+t*ey-h*ex;
-      let m=1e4;
-      for(const q of lines){
-        const X=x-q[0],Y=y-q[1],l=q[2]*q[2]+q[3]*q[3],k=l?clamp((X*q[2]+Y*q[3])/l):0;
-        m=Math.min(m,Math.hypot(X-k*q[2],Y-k*q[3]))
-      }
-      m=(m/7.5-.8)/.35;
-      if(m<0)start=s+2;else if(m<1)start+=2*(1-m)
-    }
-    at+=d
+  return lines
+}
+function peep(lines,x,y){
+  let out=[99,0,0];
+  for(const [a,b,u,v,r,s] of lines){
+    const l=u*u+v*v,k=l?clamp(((x-a)*u+(y-b)*v)/l):0,X=x-a-k*u,Y=y-b-k*v,d=Math.hypot(X,Y)||1,m=d-r-k*s;
+    if(m<out[0])out=[m,X/d,Y/d]
   }
-  return start
+  return out
 }
 
 // Stroke a taper using two rails normal to the centerline. The three passes
 // share the normals, so the darker underside never detaches from a curl.
-// first: how far along its first dot sits. A branch begins on the leg it leaves, and that one's dots do for both until they have parted.
-// rows: where the dots of this octopus are, one list for each leg. rest: what a branch remembers of its first dots, so that they hold
-// still while it sways: they move up a little to meet the other row, from there on every dot has its own fixed place.
-function skin(b,P,cup=true,small=false,first=small?8:4,rows=null,rest=null){
+// tubes: the legs of this octopus so far, each lying over the next. fork: this one begins on another. sides: the side each of its dots is on.
+function skin(b,P,cup=true,small=false,tubes=null,fork=false,sides=null,still=true){
   const n=P.length;if(n<2)return;
-  let left=first,sign=1,few=0,near=7.5;const row=[];
-  if(rest){
-    const s=meet(P,rows);
-    rest.s=Math.max(s-1.5,Math.min(s+1.5,rest.s??s));
-    const q=(4+7.5*16-rest.s)/7.5;
-    if(!(Math.abs(q/rest.n-1)<.15))rest.n=Math.max(1,Math.round(q));
-    few=rest.n;near=q*7.5/few;left=rest.s
-  }
-  rows?.push(row);
+  // A short leg has two, a good way out, so that neighbors under the chin never touch.
+  const long=small?P.reduce((s,p,i)=>i?s+Math.hypot(p[0]-P[i-1][0],p[1]-P[i-1][1]):0,0):0,step=small?long*2.2/7:7.5;
+  let left=small?long*3.2/7:4,sign=1,at=0;
+  const lines=tubes?.length&&(fork||small)?near(tubes,...P[0]):null;
+  if(!small)tubes?.push(P);
   for(let i=0;i<n;i++){
     const p=P[i],a=P[Math.max(0,i-1)],c=P[Math.min(i+1,n-1)];
     const dx=c[0]-a[0],dy=c[1]-a[1],r=Math.hypot(dx,dy)||1;
@@ -75,13 +61,30 @@ function skin(b,P,cup=true,small=false,first=small?8:4,rows=null,rest=null){
       const ex=p[0]-a[0],ey=p[1]-a[1],d=Math.hypot(ex,ey);
       if(d<.001)continue;
       if(Math.abs(ex)>.15*d)sign=ex<0?1:-1;
-      while(left<=d){
-        const t=left/d,rad=mix(a[2],p[2],t),h=sign*rad*.42/d;
-        const x=a[0]+t*ex+h*ey,y=a[1]+t*ey-h*ex;
-        spot(b.dots,x,y,Math.max(1.18,.395*rad));row.push([x,y]);
-        left+=small?7:few>0?near:7.5;few--
+      while(left<=d&&!(small&&at+left>long*6/7)){
+        const t=left/d,rad=mix(a[2],p[2],t),num=Math.round((at+left)/step);
+        let g=sign,size=Math.max(1.18,.395*rad);
+        // Where a leg stands nearly upright each dot stays on its side however the leg sways. One that has to change glides over.
+        if(sides){
+          const was=sides[num];
+          if(was){
+            if(was*g<0&&Math.abs(ex)<.45*d)g=-g;
+            if(!still)g=was+Math.max(-.08,Math.min(.08,g-was))||1e-6
+          }
+          sides[num]=g
+        }
+        const h=g*rad*.42/d;
+        let x=a[0]+t*ex+h*ey,y=a[1]+t*ey-h*ex;
+        left+=step;
+        if(lines&&at+t*d<90){
+          // Half covered, it is drawn as the part that still looks out. Less than that would be a mere speck.
+          const [m,u,v]=peep(lines,x,y),k=(m+size)/(2*size);
+          if(k<=.5)continue;
+          if(k<1){x+=u*size*(1-k);y+=v*size*(1-k);size*=k}
+        }
+        spot(b.dots,x,y,size)
       }
-      left-=d;
+      left-=d;at+=d
     }
   }
   function shape(path,g,x,y){
@@ -110,7 +113,7 @@ function skin(b,P,cup=true,small=false,first=small?8:4,rows=null,rest=null){
 
 // Idle legs tuck under the mantle. Length, curl and angle each ease separately
 // when one of them becomes a full branch or grows back after an undo.
-function feet(b,h,o,f){
+function feet(b,h,o,f,tubes){
   const count=Math.max(0,8-Math.max(2,h.tree.tips));
   const sides=count===6?2:count>=4?1:0,front=count-sides;
   const sign=h.slope;
@@ -142,7 +145,7 @@ function feet(b,h,o,f){
       points.push([x,y,w]);x+=step*Math.sin(ang);y+=step*Math.cos(ang)
     }
     if(count===1&&i===2&&leg.v>.5)h.foot=points;
-    skin(b,points,true,true)
+    skin(b,points,true,true,tubes)
   }
 }
 function relax(P){
@@ -376,20 +379,22 @@ export function paintCast(x,scene,f){
     if(scene.view.loops.includes(o.anchor))h.tint=red;
     const body=layer(h.armInk);body.tint=h.tint;
     const start=layers.length;
-    const rows=[],kept=o.meet?.of===h.tree?o.meet:o.meet={of:h.tree};
+    const tubes=[],kept=o.sides?.of===h.tree?o.sides:o.sides={of:h.tree};
     h.tree.lines.forEach((line,num)=>{
+      let part=0;
       for(const {tint,pts,loop,fork} of movingArm(scene,o,h,f,line,num)){
+        const key=num+'.'+part++;
         if(pts.length<2)continue;
         relax(pts);
         const target=tint===h.tint?body:layer(h.armInk);
         target.tint=tint;target.loop=loop;
         if(target!==body)layers.push(target);
-        skin(target,pts,true,false,4,rows,fork?kept[num]||={}:null);
+        skin(target,pts,true,false,tubes,fork,kept[key]||=[],f.still);
         if(h.tree.tips>=7&&pts.length>=4&&Math.hypot(pts[0][0]-h.x,pts[0][1]-h.y)<12)
           h.roots[+(pts[1][1]>h.y)]=pts
       }
     });
-    if(h.jar<0){feet(body,h,o,f);if(h.short<2)blendRoots(h,body);h.body=body}
+    if(h.jar<0){feet(body,h,o,f,tubes);if(h.short<2)blendRoots(h,body);h.body=body}
     layers.push(body);
     if(h.jar>=0)scene.inside.set(h.jar,{h,inside:o.inside,layers:layers.slice(start)});
     heads.push(h)
