@@ -1,4 +1,4 @@
-import {portrait,behind,castHead,features,markings,choosePose,hatInk} from './faces.js?v=417';
+import {portrait,behind,castHead,features,markings,choosePose,hatInk} from './faces.js?v=418';
 const pi=Math.PI,turn=2*pi;
 // How far the two tips of a ring stay from the middle of its last cell.
 export const tipGap=8;
@@ -79,7 +79,7 @@ function skin(b,P,cup=true,small=false,tubes=null,fork=false,sides=null,still=tr
         if(lines&&at+t*d<90){
           // Half covered, it is drawn as the part that still looks out. Less than that would be a mere speck.
           const [m,u,v]=peep(lines,x,y),k=(m+size)/(2*size);
-          if(k<=.5)continue;
+          if(k<=.7)continue;
           if(k<1){x+=u*size*(1-k);y+=v*size*(1-k);size*=k}
         }
         spot(b.dots,x,y,size)
