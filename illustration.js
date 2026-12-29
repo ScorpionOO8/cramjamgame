@@ -1,12 +1,12 @@
-import {jlCrownAt} from './markers.js?v=400';
-import {hatInk} from './faces.js?v=400';
-import {School} from './creatures.js?v=400';
-import {jars} from './tentacles.js?v=400';
-import {doorPoint} from './rules.js?v=400';
-import {fmtTime,longDate} from './model.js?v=400';
-import {resultPostcard} from './postcard.js?v=400';
-import {titleFor} from './titles.js?v=400';
-import {hand,BEAT} from './hand.js?v=400';
+import {jlCrownAt} from './markers.js?v=402';
+import {hatInk} from './faces.js?v=402';
+import {School} from './creatures.js?v=402';
+import {jars} from './tentacles.js?v=402';
+import {doorPoint} from './rules.js?v=402';
+import {fmtTime,longDate} from './model.js?v=402';
+import {resultPostcard} from './postcard.js?v=402';
+import {titleFor} from './titles.js?v=402';
+import {hand,BEAT} from './hand.js?v=402';
 const ink='#2b203e',tau=Math.PI*2;
 // Match the resting outline at the midpoint of the board critter size range.
 const boardInk=hatInk*.95*.86;
@@ -57,7 +57,7 @@ function stamp(x,name){
 export const dark=()=>document.documentElement.dataset.theme==='dark';
 export async function loadArt(){
   [details,art,icons,pieces,skin,tiles,spoiled,...logos]=await Promise.all([
-    image('details.webp?v=400'),json('img/atlas.json?v=400'),json('img/icons.json?v=400'),image('pieces.webp?v=400'),json('img/cast.json?v=400'),image('cast.webp?v=400'),image('jar-bad.webp?v=400'),image('logo.png'),image('logo-night.png')
+    image('details.webp?v=402'),json('img/atlas.json?v=402'),json('img/icons.json?v=402'),image('pieces.webp?v=402'),json('img/cast.json?v=402'),image('cast.webp?v=402'),image('jar-bad.webp?v=402'),image('logo.png'),image('logo-night.png')
   ]);
   skin.draw=stamp;skin.spoiled=spoiled;
 }
@@ -397,6 +397,7 @@ export class Drawing {
     }
   }
   // The square to tap in the first lesson: the tile itself turns gold and back, as in the game.
+  // about: the jar Ollie's words mean. The square touches others too, so it has the ring of a hint.
   show(q){this.glow=q&&{...q,at:performance.now(),bump:-1e9};this.draw()}
   wiggle(){if(this.glow){this.glow.bump=performance.now();this.draw()}}
   drawGlow(x,now){
@@ -444,7 +445,8 @@ export class Drawing {
       if(H.wrong){x.globalAlpha=.86*q;rounded(x,u-45.6,v-45.6,91.2,91.2,15.4,null,night?'#fff3b8':'#2a1636',3.4)}
       x.globalAlpha=1
     });
-    if(H)this.drawHint(x,H,since,true);
+    const about=glow&&glow.about!=null&&{rings:[glow.about],pin:glow.about},since2=t?now-(glow?.at||0):1e5;
+    if(H)this.drawHint(x,H,since,true);else if(about)this.drawHint(x,about,since2,true);
     B.holes.forEach((pair,i)=>{
       // Once an octopus reaches one end, both ends get a ring in its color: it is the same octopus over there.
       const o=pair.map(q=>r.at[q].arms.map(c=>this.school.owners[c]).find(Boolean)).find(Boolean),tone=o&&skin.tones[o.shade][0];
@@ -459,7 +461,7 @@ export class Drawing {
     const lights=B.flies.map((_,i)=>this.light(i,now));
     lights.forEach((l,i)=>{drawLight(x,l.beam,{...l,color:['#ffb52e','#35c3e8'][i]},t,now);if(!l.beam.full)growing=true});
     if(!this.quiet&&this.run.view.won&&now-this.school.win<this.school.finale+80)growing=true;
-    if(H)this.drawHint(x,H,since);
+    if(H)this.drawHint(x,H,since);else if(about)this.drawHint(x,about,since2);
     jars(x,this.school,night,now,this.quiet);
     B.flies.forEach(([d,end],i)=>{
       const {beam,up}=lights[i],[c,e0]=this.door(end),e=e0-up,age=beam.lit?now-beam.lit:0;
@@ -508,7 +510,7 @@ export function resultInfo(key,record,replay=false){
 }
 export async function card(key,record,again=false,place=''){
   const data={...resultInfo(key,record,again),comparison:place},m=data.weekly?2:data.party?1:0;
-  const [ollie]=await Promise.all([image('hero'+ +data.night+m+ +data.gold+'.webp?v=400'),document.fonts.ready]);
+  const [ollie]=await Promise.all([image('hero'+ +data.night+m+ +data.gold+'.webp?v=402'),document.fonts.ready]);
   return resultPostcard(data,logos[+data.night],x=>{
     x.drawImage(ollie,100,0,260,228);
     return {hold:data.weekly}

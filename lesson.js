@@ -1,4 +1,4 @@
-import {makeBoard,many,scoops} from './rules.js?v=400';
+import {makeBoard,many,scoops} from './rules.js?v=402';
 
 // The game's levels 1 and 2 on one board, for somebody who has never played: nine squares, Ollie above the board and one idea
 // per square. Reach a jar, finish it, avoid an empty one. Until those three are right only the glowing square takes a tap, a
@@ -6,6 +6,8 @@ import {makeBoard,many,scoops} from './rules.js?v=400';
 // three sides of the loop are there Ollie asks what happens, the first tap closes the loop, and he says what it is.
 // The words are the game's own.
 const SOL=[2,1,2,2,2,1,1,2,1],FIRST=[1,0,2],MIDDLE=4,LOOP=[3,6,7];
+// The jar Ollie talks about at the second square (the one with a scoop left) and at the third (the empty one).
+const ABOUT={0:1,2:7};
 export const lessonBoard=()=>makeBoard({jars:'.2.....02..1.201',width:3,palette:0,par:99,artSeed:10},
   {mask:'111111111'});
 
@@ -38,13 +40,13 @@ export class Lesson{
   destroy(){this.sizes.disconnect();clearTimeout(this.timer);this.el.hidden=true;this.el.replaceChildren();this.el.className='';this.controls.only=-1;this.controls.bump=null}
   wait(ms,f){clearTimeout(this.timer);this.timer=setTimeout(f,ms)}
 
-  // c glows, v is the way it goes, jar is the one in trouble, hand taps along.
-  say(text,{c=null,hand=false,happy=false,jar=null,ask=false,loop=false}={}){
+  // c glows, v is the way it goes, jar is the one in trouble, about the one his words mean, hand taps along.
+  say(text,{c=null,hand=false,happy=false,jar=null,about=null,ask=false,loop=false}={}){
     this.cue={text,c,ask,loop,at:performance.now()};
     this.el.classList.toggle('happy',happy);this.el.hidden=false;this.words(text);
     const w=this.run.B.w;
     this.announce(text+(c!=null?' Row '+(1+Math.floor(c/w))+', column '+(1+c%w)+'.':''));
-    this.controls.drawing.show(c==null?null:{c,hand,jar});
+    this.controls.drawing.show(c==null?null:{c,hand,jar,about});
     if(happy&&!this.run.done)this.wait(5500,()=>this.hide())
   }
   words(text){
@@ -83,9 +85,9 @@ export class Lesson{
     const c=this.controls.only=this.next,V=this.V;
     if(c>=0){
       if(V[c]===2||V[c]&&c===1)return this.say('Tap the gold square twice to flip it!',{c});
-      if(V[c])return this.say(c?'There’s nothing to eat, so tap again to flip away.':'Tap again to flip the octopus towards the jam!',{c});
+      if(V[c])return this.say(c?'There’s nothing to eat, so tap again to flip away.':'Tap again to flip the octopus towards the jam!',{c,about:ABOUT[c]});
       return c===1?this.say('Tap here to help an octopus eat the jar of jam!',{c,hand:true}):
-        this.say(c?'Yum, all gone!\nNow, what do you do with an empty jar?':'Yum! The 1 means there’s one scoop left. Try to eat it!',{c})
+        this.say(c?'Yum, all gone!\nNow, what do you do with an empty jar?':'Yum! The 1 means there’s one scoop left. Try to eat it!',{c,about:ABOUT[c]})
     }
     const f=this.fixing,r=this.issue(),cue=this.cue,asked=!history&&cue?.ask&&was[MIDDLE]!==V[MIDDLE];
     // Halfway through a flip that takes two taps.

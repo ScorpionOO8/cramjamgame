@@ -1,4 +1,4 @@
-import {portrait,behind,castHead,features,markings,choosePose,hatInk} from './faces.js?v=400';
+import {portrait,behind,castHead,features,markings,choosePose,hatInk} from './faces.js?v=402';
 const pi=Math.PI,turn=2*pi;
 // How far the two tips of a ring stay from the middle of its last cell.
 export const tipGap=8;
@@ -23,12 +23,50 @@ function disk(body,x,y,r){
   spot(body.edge,x,y,r+body.armInk*k);spot(body.shade,x,y,r);spot(body.light,x,y-k,r-k);
 }
 
+// Where the first dot of a branch sits: one step from the row of the leg it leaves, so that the two meet with no gap and none crowded.
+// Measured from the line of that row, not from its single dots, and with a soft limit, because legs sway.
+function meet(P,rows){
+  const [u,v]=P[0],lines=[];
+  for(const row of rows)row.forEach((a,i)=>{
+    const b=row[i+1]||a;
+    if(Math.abs(a[0]-u)<100&&Math.abs(a[1]-v)<100&&Math.hypot(b[0]-a[0],b[1]-a[1])<30)lines.push([a[0],a[1],b[0]-a[0],b[1]-a[1]])
+  });
+  let s=4,at=0,start=4,sign=1;
+  for(let i=1;i<P.length&&s<=90;i++){
+    const a=P[i-1],b=P[i],ex=b[0]-a[0],ey=b[1]-a[1],d=Math.hypot(ex,ey);
+    if(d<.001)continue;
+    if(Math.abs(ex)>.15*d)sign=ex<0?1:-1;
+    for(;s<=at+d&&s<=90;s+=2){
+      const t=(s-at)/d,h=sign*mix(a[2],b[2],t)*.42/d,x=a[0]+t*ex+h*ey,y=a[1]+t*ey-h*ex;
+      let m=1e4;
+      for(const q of lines){
+        const X=x-q[0],Y=y-q[1],l=q[2]*q[2]+q[3]*q[3],k=l?clamp((X*q[2]+Y*q[3])/l):0;
+        m=Math.min(m,Math.hypot(X-k*q[2],Y-k*q[3]))
+      }
+      m=(m/7.5-.8)/.35;
+      if(m<0)start=s+2;else if(m<1)start+=2*(1-m)
+    }
+    at+=d
+  }
+  return start
+}
+
 // Stroke a taper using two rails normal to the centerline. The three passes
 // share the normals, so the darker underside never detaches from a curl.
 // first: how far along its first dot sits. A branch begins on the leg it leaves, and that one's dots do for both until they have parted.
-function skin(b,P,cup=true,small=false,first=small?8:4){
+// rows: where the dots of this octopus are, one list for each leg. rest: what a branch remembers of its first dots, so that they hold
+// still while it sways: they move up a little to meet the other row, from there on every dot has its own fixed place.
+function skin(b,P,cup=true,small=false,first=small?8:4,rows=null,rest=null){
   const n=P.length;if(n<2)return;
-  let left=first,sign=1;
+  let left=first,sign=1,few=0,near=7.5;const row=[];
+  if(rest){
+    const s=meet(P,rows);
+    rest.s=Math.max(s-1.5,Math.min(s+1.5,rest.s??s));
+    const q=(4+7.5*16-rest.s)/7.5;
+    if(!(Math.abs(q/rest.n-1)<.15))rest.n=Math.max(1,Math.round(q));
+    few=rest.n;near=q*7.5/few;left=rest.s
+  }
+  rows?.push(row);
   for(let i=0;i<n;i++){
     const p=P[i],a=P[Math.max(0,i-1)],c=P[Math.min(i+1,n-1)];
     const dx=c[0]-a[0],dy=c[1]-a[1],r=Math.hypot(dx,dy)||1;
@@ -39,8 +77,9 @@ function skin(b,P,cup=true,small=false,first=small?8:4){
       if(Math.abs(ex)>.15*d)sign=ex<0?1:-1;
       while(left<=d){
         const t=left/d,rad=mix(a[2],p[2],t),h=sign*rad*.42/d;
-        spot(b.dots,a[0]+t*ex+h*ey,a[1]+t*ey-h*ex,Math.max(1.18,.395*rad));
-        left+=small?7:7.5
+        const x=a[0]+t*ex+h*ey,y=a[1]+t*ey-h*ex;
+        spot(b.dots,x,y,Math.max(1.18,.395*rad));row.push([x,y]);
+        left+=small?7:few>0?near:7.5;few--
       }
       left-=d;
     }
@@ -337,6 +376,7 @@ export function paintCast(x,scene,f){
     if(scene.view.loops.includes(o.anchor))h.tint=red;
     const body=layer(h.armInk);body.tint=h.tint;
     const start=layers.length;
+    const rows=[],kept=o.meet?.of===h.tree?o.meet:o.meet={of:h.tree};
     h.tree.lines.forEach((line,num)=>{
       for(const {tint,pts,loop,fork} of movingArm(scene,o,h,f,line,num)){
         if(pts.length<2)continue;
@@ -344,7 +384,7 @@ export function paintCast(x,scene,f){
         const target=tint===h.tint?body:layer(h.armInk);
         target.tint=tint;target.loop=loop;
         if(target!==body)layers.push(target);
-        skin(target,pts,true,false,fork?34:4);
+        skin(target,pts,true,false,4,rows,fork?kept[num]||={}:null);
         if(h.tree.tips>=7&&pts.length>=4&&Math.hypot(pts[0][0]-h.x,pts[0][1]-h.y)<12)
           h.roots[+(pts[1][1]>h.y)]=pts
       }
