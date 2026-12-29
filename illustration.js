@@ -1,12 +1,12 @@
-import {jlCrownAt} from './markers.js?v=404';
-import {hatInk} from './faces.js?v=404';
-import {School} from './creatures.js?v=404';
-import {jars} from './tentacles.js?v=404';
-import {doorPoint} from './rules.js?v=404';
-import {fmtTime,longDate} from './model.js?v=404';
-import {resultPostcard} from './postcard.js?v=404';
-import {titleFor} from './titles.js?v=404';
-import {hand,BEAT} from './hand.js?v=404';
+import {jlCrownAt} from './markers.js?v=407';
+import {hatInk} from './faces.js?v=407';
+import {School} from './creatures.js?v=407';
+import {jars} from './tentacles.js?v=407';
+import {doorPoint} from './rules.js?v=407';
+import {fmtTime,longDate} from './model.js?v=407';
+import {resultPostcard} from './postcard.js?v=407';
+import {titleFor} from './titles.js?v=407';
+import {hand,BEAT} from './hand.js?v=407';
 const ink='#2b203e',tau=Math.PI*2;
 // Match the resting outline at the midpoint of the board critter size range.
 const boardInk=hatInk*.95*.86;
@@ -57,7 +57,7 @@ function stamp(x,name){
 export const dark=()=>document.documentElement.dataset.theme==='dark';
 export async function loadArt(){
   [details,art,icons,pieces,skin,tiles,spoiled,...logos]=await Promise.all([
-    image('details.webp?v=404'),json('img/atlas.json?v=404'),json('img/icons.json?v=404'),image('pieces.webp?v=404'),json('img/cast.json?v=404'),image('cast.webp?v=404'),image('jar-bad.webp?v=404'),image('logo.png'),image('logo-night.png')
+    image('details.webp?v=407'),json('img/atlas.json?v=407'),json('img/icons.json?v=407'),image('pieces.webp?v=407'),json('img/cast.json?v=407'),image('cast.webp?v=407'),image('jar-bad.webp?v=407'),image('logo.png'),image('logo-night.png')
   ]);
   skin.draw=stamp;skin.spoiled=spoiled;
 }
@@ -167,9 +167,9 @@ function pin(x,cx,cy,p){
 }
 // The light under a jar, as in the game (its htGlow).
 function jarGlow(x,u,v,bad){
-  const night=dark(),c=bad?'255,114,137':night?'255,214,92':'255,188,30',g=x.createRadialGradient(0,0,19,0,0,46);
-  g.addColorStop(0,`rgba(${c},${night?.62:.9})`);g.addColorStop(.38,`rgba(${c},${night?.37:.54})`);g.addColorStop(1,`rgba(${c},0)`);
-  x.save();x.translate(u,v-1);x.scale(.92,1.12);x.fillStyle=g;x.beginPath();x.arc(0,0,46,0,7);x.fill();x.restore()
+  const night=dark(),c=bad?'255,114,137':night?'255,214,92':'255,188,30',g=x.createRadialGradient(0,0,19,0,0,41);
+  g.addColorStop(0,`rgba(${c},${night?.5:.72})`);g.addColorStop(.38,`rgba(${c},${night?.3:.43})`);g.addColorStop(1,`rgba(${c},0)`);
+  x.save();x.translate(u,v-1);x.scale(.92,1.12);x.fillStyle=g;x.beginPath();x.arc(0,0,41,0,7);x.fill();x.restore()
 }
 function detail(x,column,night,u,v){
   x.drawImage(details,column*384,Number(night)*384,384,384,u-48,v-48,96,96)
@@ -517,7 +517,7 @@ export function resultInfo(key,record,replay=false){
 }
 export async function card(key,record,again=false,place=''){
   const data={...resultInfo(key,record,again),comparison:place},m=data.weekly?2:data.party?1:0;
-  const [ollie]=await Promise.all([image('hero'+ +data.night+m+ +data.gold+'.webp?v=404'),document.fonts.ready]);
+  const [ollie]=await Promise.all([image('hero'+ +data.night+m+ +data.gold+'.webp?v=407'),document.fonts.ready]);
   return resultPostcard(data,logos[+data.night],x=>{
     x.drawImage(ollie,100,0,260,228);
     return {hold:data.weekly}
