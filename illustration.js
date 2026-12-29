@@ -1,12 +1,12 @@
-import {jlCrownAt} from './markers.js?v=402';
-import {hatInk} from './faces.js?v=402';
-import {School} from './creatures.js?v=402';
-import {jars} from './tentacles.js?v=402';
-import {doorPoint} from './rules.js?v=402';
-import {fmtTime,longDate} from './model.js?v=402';
-import {resultPostcard} from './postcard.js?v=402';
-import {titleFor} from './titles.js?v=402';
-import {hand,BEAT} from './hand.js?v=402';
+import {jlCrownAt} from './markers.js?v=404';
+import {hatInk} from './faces.js?v=404';
+import {School} from './creatures.js?v=404';
+import {jars} from './tentacles.js?v=404';
+import {doorPoint} from './rules.js?v=404';
+import {fmtTime,longDate} from './model.js?v=404';
+import {resultPostcard} from './postcard.js?v=404';
+import {titleFor} from './titles.js?v=404';
+import {hand,BEAT} from './hand.js?v=404';
 const ink='#2b203e',tau=Math.PI*2;
 // Match the resting outline at the midpoint of the board critter size range.
 const boardInk=hatInk*.95*.86;
@@ -57,7 +57,7 @@ function stamp(x,name){
 export const dark=()=>document.documentElement.dataset.theme==='dark';
 export async function loadArt(){
   [details,art,icons,pieces,skin,tiles,spoiled,...logos]=await Promise.all([
-    image('details.webp?v=402'),json('img/atlas.json?v=402'),json('img/icons.json?v=402'),image('pieces.webp?v=402'),json('img/cast.json?v=402'),image('cast.webp?v=402'),image('jar-bad.webp?v=402'),image('logo.png'),image('logo-night.png')
+    image('details.webp?v=404'),json('img/atlas.json?v=404'),json('img/icons.json?v=404'),image('pieces.webp?v=404'),json('img/cast.json?v=404'),image('cast.webp?v=404'),image('jar-bad.webp?v=404'),image('logo.png'),image('logo-night.png')
   ]);
   skin.draw=stamp;skin.spoiled=spoiled;
 }
@@ -164,6 +164,12 @@ function tray(x,B,p,kind,flip,k){
 // One round dot on every corner, in the board's own color, jars included.
 function pin(x,cx,cy,p){
   oval(x,cx,cy+1.05,5.65,5.65,p.pinShade);oval(x,cx,cy,5.1,5.1,p.pin)
+}
+// The light under a jar, as in the game (its htGlow).
+function jarGlow(x,u,v,bad){
+  const night=dark(),c=bad?'255,114,137':night?'255,214,92':'255,188,30',g=x.createRadialGradient(0,0,19,0,0,46);
+  g.addColorStop(0,`rgba(${c},${night?.62:.9})`);g.addColorStop(.38,`rgba(${c},${night?.37:.54})`);g.addColorStop(1,`rgba(${c},0)`);
+  x.save();x.translate(u,v-1);x.scale(.92,1.12);x.fillStyle=g;x.beginPath();x.arc(0,0,46,0,7);x.fill();x.restore()
 }
 function detail(x,column,night,u,v){
   x.drawImage(details,column*384,Number(night)*384,384,384,u-48,v-48,96,96)
@@ -381,12 +387,13 @@ export class Drawing {
     }
     return this.fills.length>0
   }
-  // Thin rings around what a hint talks about, and four gold dots across the empty square to fill. Never a dot on an octopus.
+  // Rings around the pieces a hint talks about, a soft glow under its jars, and four gold dots across the empty square to fill. Never a dot on an octopus.
   // One ring for lessons and hints, as in the game. Its soft yellow lies behind the pieces and the octopi, and never over a burrow's hole.
   drawHint(x,H,since,under){
     const breath=Math.sin(Math.PI*Math.max(0,Math.min(1,(since-180)/1380)))*3;
     const ring=([a,b],r)=>under?oval(x,a,b,r+breath,r+breath,'#ffe6784d'):(oval(x,a,b,r+breath,r+breath,null,'#794044',5.4),oval(x,a,b,r+breath,r+breath,null,'#ffcf3f',3.2));
-    for(const q of H.rings||[]){const hole=this.b.holes.flat().includes(q);if(!hole||!under)ring(this.point(q),hole?43:34)}
+    // A jar the words only talk about glows softly and stands still, as in the game: its ring says “tap me”.
+    for(const q of H.rings||[]){const hole=this.b.holes.flat().includes(q);if(hole){if(!under)ring(this.point(q),43)}else if(H.pin===q&&!H.glows)ring(this.point(q),34);else if(under)jarGlow(x,...this.point(q))}
     for(const d of H.doors||[])ring(this.door(d),32);
     if(under)return;
     if(H.pin!=null||this.run.state.values[H.c])return;
@@ -397,7 +404,7 @@ export class Drawing {
     }
   }
   // The square to tap in the first lesson: the tile itself turns gold and back, as in the game.
-  // about: the jar Ollie's words mean. The square touches others too, so it has the ring of a hint.
+  // about: the jar Ollie's words mean. The square touches others too, so that jar glows.
   show(q){this.glow=q&&{...q,at:performance.now(),bump:-1e9};this.draw()}
   wiggle(){if(this.glow){this.glow.bump=performance.now();this.draw()}}
   drawGlow(x,now){
@@ -413,7 +420,7 @@ export class Drawing {
     x.restore();
     if(jar!=null){
       const [u,v]=this.point(jar);
-      oval(x,u,v,33+1.1*phase,33+1.1*phase,'#ff728938','#8b2948',5.4);oval(x,u,v,33+1.1*phase,33+1.1*phase,null,'#ff7289',3.2)
+      jarGlow(x,u,v,true)
     }
   }
   // One face per connected critter. Splits create a new face in place.
@@ -445,7 +452,7 @@ export class Drawing {
       if(H.wrong){x.globalAlpha=.86*q;rounded(x,u-45.6,v-45.6,91.2,91.2,15.4,null,night?'#fff3b8':'#2a1636',3.4)}
       x.globalAlpha=1
     });
-    const about=glow&&glow.about!=null&&{rings:[glow.about],pin:glow.about},since2=t?now-(glow?.at||0):1e5;
+    const about=glow&&glow.about!=null&&{rings:[glow.about],pin:glow.about,glows:true},since2=t?now-(glow?.at||0):1e5;
     if(H)this.drawHint(x,H,since,true);else if(about)this.drawHint(x,about,since2,true);
     B.holes.forEach((pair,i)=>{
       // Once an octopus reaches one end, both ends get a ring in its color: it is the same octopus over there.
@@ -510,7 +517,7 @@ export function resultInfo(key,record,replay=false){
 }
 export async function card(key,record,again=false,place=''){
   const data={...resultInfo(key,record,again),comparison:place},m=data.weekly?2:data.party?1:0;
-  const [ollie]=await Promise.all([image('hero'+ +data.night+m+ +data.gold+'.webp?v=402'),document.fonts.ready]);
+  const [ollie]=await Promise.all([image('hero'+ +data.night+m+ +data.gold+'.webp?v=404'),document.fonts.ready]);
   return resultPostcard(data,logos[+data.night],x=>{
     x.drawImage(ollie,100,0,260,228);
     return {hold:data.weekly}
