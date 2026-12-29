@@ -222,8 +222,8 @@ export function hintFor(B,V,answer) {
   const j=bestJar(view);
   if(j&&j.fill.length>1)return {pin:j.p,squares:j.fill.map(([c])=>c),rings:[j.p],text:jarGo(j)};
   const lead=(c,text,more={})=>({c,v:answer[c],squares:[c],...more,text});
-  if(j?.fill.length)return lead(j.fill[0][0],j.left?jamFor(1,1)+'. Follow the dots to the jar!':
-    (j.count===0?'There’s no jam here.':'No jam left in this jar.')+' Follow the dots away from it!',{rings:[j.p]});
+  if(j?.fill.length)return lead(j.fill[0][0],j.left?jamFor(1,1)+'. Tap the square to follow the dots!':
+    (j.count===0?'There’s no jam here.':'No jam left in this jar.')+' Tap the square to follow the dots away!',{rings:[j.p]});
   const q=probe(B,V,view);
   if(!q)return null;
   if(!q.v){

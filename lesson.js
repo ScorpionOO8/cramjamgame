@@ -1,4 +1,4 @@
-import {makeBoard,many,scoops} from './rules.js?v=407';
+import {makeBoard,many,scoops} from './rules.js?v=409';
 
 // The game's levels 1 and 2 on one board, for somebody who has never played: nine squares, Ollie above the board and one idea
 // per square. Reach a jar, finish it, avoid an empty one. Until those three are right only the glowing square takes a tap, a
@@ -87,7 +87,7 @@ export class Lesson{
       if(V[c]===2||V[c]&&c===1)return this.say('Tap the gold square twice to flip it!',{c});
       if(V[c])return this.say(c?'There’s nothing to eat, so tap again to flip away.':'Tap again to flip the octopus towards the jam!',{c,about:ABOUT[c]});
       return c===1?this.say('Tap here to help an octopus eat the jar of jam!',{c,hand:true}):
-        this.say(c?'Yum, all gone!\nNow, what do you do with an empty jar?':'Yum! The 1 means there’s one scoop left. Try to eat it!',{c,about:ABOUT[c]})
+        this.say(c?'All gone! Now, what do you do with an empty jar? Tap the square!':'Yum! The 1 means there’s one scoop left. Tap the square to eat it!',{c,about:ABOUT[c]})
     }
     const f=this.fixing,r=this.issue(),cue=this.cue,asked=!history&&cue?.ask&&was[MIDDLE]!==V[MIDDLE];
     // Halfway through a flip that takes two taps.
@@ -122,7 +122,7 @@ export class Lesson{
     const twice=this.V[r.c]===2,j=r.j;this.fixing=r;
     let tap=twice?'Tap the gold square twice.':'Tap the gold square.';
     // The first loop is always named.
-    if(chain&&(r.why!=='loop'||this.looped))tap=twice?'Now tap this one twice!':'Now flip this one!';
+    if(chain&&(r.why!=='loop'||this.looped))tap=twice?'Now tap the gold square twice!':'Now flip the gold square!';
     else if(r.why==='loop')tap='This is a loop! Don’t make loops'+(asked&&!twice?', so tap again to flip it.':'. '+tap);
     else if(r.why==='lack')tap=(j.free.length?scoops(j.left)+' for only '+many(j.free.length,'square'):scoops(j.left)+' left in this jar')+'! '+tap;
     else if(!j.count)tap='There’s no jam here! '+tap;
