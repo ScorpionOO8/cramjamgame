@@ -56,7 +56,7 @@ export function choosePose(scene,o,f){
     full:glass<.06&&pop>.4,hat:scene.layout.kind==='party'?6:acc,accessory:o.shade,
     wobble:still?0:Math.sin(t/487+phase)*.052+Math.sin(age/55)*Math.exp(-Math.max(0,age)/227)*.24,
     lift:still?0:Math.sin(t/405+phase)*1.25+beat*1.9,
-    mark:marks[o.type],peer:still?0:Math.sin(t/1300+phase)*1.7,cheering:win,
+    mark:marks[o.type],cheering:win,
     mouth,eye,blink,happy:win||!still&&((age>260&&age<555&&o.merged)||(o.jar>=0&&now-o.inside>243&&now-o.inside<808)),
     swirl:o.loop,mask:q,phase:still?0:Math.sin(t/127),
     gulp:still?0:beat*(o.merged?1:.45)+gesture*(phase%4===1?.57:0),
@@ -198,7 +198,7 @@ function visor(x,h){
   x.save();x.beginPath();x.roundRect(-17.5,-14,35,14,4.2);x.fillStyle='#1f3a3a';x.fill();x.clip();
   x.fillStyle='#2f6459';x.fillRect(-17.5,-14,35,4.6);
   for(const d of [-1,1]){
-    const u=d*7+h.peer,v=-6.6;x.strokeStyle='#d9fff1';x.lineWidth=2.4;x.beginPath();
+    const u=d*8.8,v=-6.6;x.strokeStyle='#d9fff1';x.lineWidth=2.4;x.beginPath();
     if(h.cheering){x.arc(u,v+1.8,3.2,pi*1.12,pi*1.88);x.stroke()}
     else if(h.blink){x.moveTo(u-2.8,v+.4);x.lineTo(u+2.8,v+.4);x.stroke()}
     else{dot(x,u,v,2.7,3.9,'#d9fff1');dot(x,u,v+2.1,1.7,1.2,'#8fdcc4')}
