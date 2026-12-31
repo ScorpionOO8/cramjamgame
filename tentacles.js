@@ -1,7 +1,7 @@
-import {portrait,behind,castHead,features,markings,choosePose,hatInk} from './faces.js?v=418';
+import {portrait,behind,castHead,features,markings,choosePose,hatInk} from './faces.js?v=460';
 const pi=Math.PI,turn=2*pi;
 // How far the two tips of a ring stay from the middle of its last cell.
-export const tipGap=8;
+export const tipGap=8,reachMs=280;
 const clamp=v=>Math.max(0,Math.min(1,v));
 function smooth(t){t=clamp(t);return t*t*(3-2*t)}
 const mix=(a,b,t)=>a+(b-a)*t;
@@ -133,10 +133,8 @@ function feet(b,h,o,f,tubes){
     leg.v=mix(leg.v,+show,q);
     if(show)leg.a=mix(leg.a,sign*a*pi/180,q);
     if(leg.v<.035)continue;
-    const phase=o.dna+i*2.3,age=f.now-o.touch;
-    const flick=f.still?0:Math.sin(Math.PI*clamp((age-65-i*13)/460))*.36;
-    const angle=leg.a+(f.still?0:.08*Math.sin(f.t/565+phase));
-    const spin=Math.sign(angle)*(1.88+.29*Math.sin(f.t/978+phase)+flick);
+    const phase=o.dna+i*2.3,angle=leg.a;
+    const spin=Math.sign(angle)*(1.88+.29*Math.sin(f.t/978+phase));
     const size=leg.v*K,step=(3.04+.25*Math.abs(Math.sin(angle)))*size;
     let x=h.x+6.5*size*Math.sin(angle),y=h.y+6.5*size*Math.cos(angle);
     const points=[];
@@ -175,13 +173,13 @@ function movingArm(scene,o,h,f,line,index){
   const total=o.cells.length;
   const wave=2.2+1.3*Math.min(4,total-1);
   const root=[h.x,h.y];
-  const extent=s=>f.still?1:1-(1-clamp((f.now-(scene.events[s.c]??-1e5))/215))**3;
-  const newShape=(s,t)=>{
+  const extent=s=>f.still?1:smooth((f.now-(scene.events[s.c]??-1e5))/reachMs);
+  const newShape=s=>{
     const color=o.previous.get(s.c);
     // Only the arms in the loop are red. The others keep their own color, wherever the head sits.
     let tint=h.tint===red?scene.skin.tones[o.shade]:h.tint;
     if(scene.view.loops.includes(s.c))tint=red;
-    else if(color!=null&&!f.still)tint=blend(scene.skin.tones[color],tint,smooth((f.now-o.touch-70-t*.28)/258));
+    else if(color!=null&&!f.still)tint=blend(scene.skin.tones[color],tint,smooth((f.now-o.touch)/reachMs));
     return {tint,pts:[],loop:tint===red}
   };
   let part,turnAt=null;
@@ -200,23 +198,15 @@ function movingArm(scene,o,h,f,line,index){
     const len=s.tie?span/2-tipGap:span,finish=len-(s.tie?0:s.loose?15:gates.has(s.to)?2.9:cut);
     const reach=Math.max(0,finish-start)*progress;
     const up=ay<0,side=Math.sign(ax),neck=s.from<0&&span>28;
-    const age=f.now-(scene.events[s.c]??-1e5);
-
-    const speed=progress===1?0:Math.sin(pi*progress);
     const w=1+Math.min(4,s.count-1)*.034;
     const sample=d=>{
       const t=d/span,at=s.at+d;
-      let r=(4.3-1.3*Math.exp(-(s.after+len-d)/80))*w;
-      const swell=(f.now-o.touch-132-at*.32)/84;
-      if(!f.still)r*=1+.19*speed+(o.merged?.19:.122)*Math.exp(-swell*swell);
+      const r=(4.3-1.3*Math.exp(-(s.after+len-d)/80))*w;
       let v=wave*Math.sin(at/17-f.t/810+o.dna%7);
       if(neck)v*=smooth(d/49);
       if(inJar)v*=smooth((d-43)/29);
       if(cut||s.loose||s.closed)v*=smooth((finish-d)/35);
       if(bendIn)v*=smooth((d-start)/30);
-      if(!f.still&&age<670&&age>=0){
-        v+=Math.sin(t*pi)*(4.2*speed+5*Math.sin(age*.02-t*1.4)*Math.exp(-age/220))*h.slope;
-      }
       let x=from[0]+ax*d,y=from[1]+ay*d;
       if(neck){
         const k=Math.min(1,h.size/.82),r0=(up?6.5:4.4)*k,l=Math.min(span*.4,up?25:20)*k,back=Math.min(span*.45,30);
@@ -229,7 +219,7 @@ function movingArm(scene,o,h,f,line,index){
       }
       return [x-ay*v,y+ax*v,r]
     };
-    const first=sample(start),piece=newShape(s,s.at);
+    const first=sample(start),piece=newShape(s);
     if(!part){
       result.push(part=piece);
       if(s.branch&&s.branch.from!==s.to&&s.from!==h.jar){
@@ -255,7 +245,7 @@ function movingArm(scene,o,h,f,line,index){
       const last=P.at(-1);
       let X=last[0],Y=last[1],a=Math.atan2(ay,ax);
       const amount=smooth((progress-.66)/.34);
-      const curl=f.still?.5:1.18*Math.sin(f.t/900+index*2.4+o.dna);
+      const curl=!f.t?.5:1.18*Math.sin(f.t/900+index*2.4+o.dna);
       for(let j=1;j<=4;j++){
         a+=amount*curl*.25;
         X+=4.35*amount*Math.cos(a);Y+=4.35*amount*Math.sin(a);
@@ -373,8 +363,15 @@ export function paintCast(x,scene,f){
   for(const a of scene.old){
     if(f.now-a.at<a.duration-4)layers.push(removing(L,a,f.now,scene.skin.tones[a.shade]))
   }
+  // Cache paths in board units. Resizing can reuse them, while a rotation,
+  // theme change, new warning or firefly crossing needs a fresh drawing.
+  const resting={...f,still:true,t:0};
   for(const o of scene.cast){
-    const h=choosePose(scene,o,f);
+    const settled=!scene.view.won&&(f.still||f.now>=o.until),cache=o.cached;
+    if(settled&&cache&&cache.flip===L.flip&&cache.h.ink===ink){
+      layers.push(...cache.layers);heads.push(cache.h);o.pose=cache.h;continue
+    }
+    const frame=settled?resting:f,h=choosePose(scene,o,frame);
     o.pose=h;h.roots=[];
     if(scene.view.loops.includes(o.anchor))h.tint=red;
     const body=layer(h.armInk);body.tint=h.tint;
@@ -382,21 +379,22 @@ export function paintCast(x,scene,f){
     const tubes=[],kept=o.sides?.of===h.tree?o.sides:o.sides={of:h.tree};
     h.tree.lines.forEach((line,num)=>{
       let part=0;
-      for(const {tint,pts,loop,fork} of movingArm(scene,o,h,f,line,num)){
+      for(const {tint,pts,loop,fork} of movingArm(scene,o,h,frame,line,num)){
         const key=num+'.'+part++;
         if(pts.length<2)continue;
         relax(pts);
         const target=tint===h.tint?body:layer(h.armInk);
         target.tint=tint;target.loop=loop;
         if(target!==body)layers.push(target);
-        skin(target,pts,true,false,tubes,fork,kept[key]||=[],f.still);
+        skin(target,pts,true,false,tubes,fork,kept[key]||=[],frame.still);
         if(h.tree.tips>=7&&pts.length>=4&&Math.hypot(pts[0][0]-h.x,pts[0][1]-h.y)<12)
           h.roots[+(pts[1][1]>h.y)]=pts
       }
     });
-    if(h.jar<0){feet(body,h,o,f,tubes);if(h.short<2)blendRoots(h,body);h.body=body}
+    if(h.jar<0){feet(body,h,o,frame,tubes);if(h.short<2)blendRoots(h,body);h.body=body}
     layers.push(body);
     if(h.jar>=0)scene.inside.set(h.jar,{h,inside:o.inside,layers:layers.slice(start)});
+    if(settled)o.cached={flip:L.flip,h,layers:layers.slice(start)};
     heads.push(h)
   }
   for(const g of scene.ghosts){
@@ -449,16 +447,15 @@ export function jars(x,school,night,now,still){
   const L=school.layout,f=+night,paint=school.skin.draw;
   for(const j of school.view.jars){
     const home=school.inside.get(j.p),[x0,y0]=L.point(j.p);
-    const age=now-(school.jarBeats.get(j.p)??-1e5),q=still?1:clamp(age/380);
-    const settle=Math.sin(pi*q)*(1-q*.6);
+    const age=now-(school.jarBeats.get(j.p)??-1e5),q=still?1:clamp(age/168);
+    const settle=Math.sin(pi*Math.min(1,q*1.2))*(1-q*.5);
     const size=j.left<=0?.8924:j.left===4?.952:j.left===3?.943:.92;
     x.save();x.translate(x0,y0);
     const no=!still&&school.refused?.[0]===j.p?clamp((now-school.refused[1])/420):1;
     if(no<1){const u=(1-no)*Math.sin(no*8.94);x.translate(u*3.4,22);x.rotate(u*.1);x.translate(0,-22)}
     x.scale(size,size);
     if(!home){
-      x.rotate((j.p%2?1:-1)*Math.sin(2*pi*q)*settle*(j.bad?.16:.054));
-      x.scale(1+.064*settle,1-.04*settle);
+      x.scale(1+.02*settle,1+.02*settle);
       // In trouble: an X on empty pink glass, or a red jar with the scoops nobody can eat.
       if(j.bad)x.drawImage(school.skin.spoiled,(j.count===0||j.left<0?0:j.left)*224,f*224,224,224,-112/3,-112/3,224/3,224/3);
       else paint(x,'j'+f+j.count+j.left);

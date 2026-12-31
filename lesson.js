@@ -1,4 +1,4 @@
-import {makeBoard,many,scoops} from './rules.js?v=418';
+import {makeBoard,many,scoops} from './rules.js?v=460';
 
 // The game's levels 1 and 2 on one board, for somebody who has never played: nine squares, Ollie above the board and one idea
 // per square. Reach a jar, finish it, avoid an empty one. Until those three are right only the glowing square takes a tap, a
@@ -100,7 +100,16 @@ export class Lesson{
     }
     this.fixing=null;
     if(!this.goal){this.goal=true;return this.say('Now fill every square and eat all the jam!')}
-    if(V[MIDDLE]===SOL[MIDDLE]&&(asked||!history&&cue?.loop&&cue.c===MIDDLE&&!this.looped)){this.looped=true;return this.say('Right! The other way makes a loop.',{happy:true})}
+    // A quick double tap can skip the explanation. A later correction
+    // only confirms the loop, since another square might still be wrong.
+    if(!history&&(cue?.ask||cue?.loop)&&V[cue.c]===SOL[cue.c]&&was[cue.c]!==V[cue.c]){
+      const explain=cue.ask||performance.now()-cue.at<900;
+      const elsewhere=V.some((v,i)=>this.wrong(i));
+      if(cue.loop||!elsewhere){
+        this.looped=true;
+        return this.say(explain&&!elsewhere?'Right! The other way makes a loop.':'Loop fixed!',{happy:true})
+      }
+    }
     if(this.asks){if(!cue?.ask)this.say('What happens if you fill in this square?',{c:MIDDLE,ask:true});return}
     if(f&&!history&&!this.praised&&V[f.c]===SOL[f.c]){this.praised=true;return this.say('Nice flip!',{happy:true})}
     this.hide()

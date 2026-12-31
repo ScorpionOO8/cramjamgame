@@ -1,12 +1,12 @@
-import {jlCrownAt} from './markers.js?v=418';
-import {hatInk} from './faces.js?v=418';
-import {School} from './creatures.js?v=418';
-import {jars} from './tentacles.js?v=418';
-import {doorPoint} from './rules.js?v=418';
-import {fmtTime,longDate} from './model.js?v=418';
-import {resultPostcard} from './postcard.js?v=418';
-import {titleFor} from './titles.js?v=418';
-import {hand,BEAT} from './hand.js?v=418';
+import {jlCrownAt} from './markers.js?v=460';
+import {hatInk} from './faces.js?v=460';
+import {School} from './creatures.js?v=460';
+import {jars} from './tentacles.js?v=460';
+import {doorPoint} from './rules.js?v=460';
+import {fmtTime,longDate} from './model.js?v=460';
+import {resultPostcard} from './postcard.js?v=460';
+import {titleFor} from './titles.js?v=460';
+import {hand,BEAT} from './hand.js?v=460';
 const ink='#2b203e',tau=Math.PI*2;
 // Match the resting outline at the midpoint of the board critter size range.
 const boardInk=hatInk*.95*.86;
@@ -57,7 +57,7 @@ function stamp(x,name){
 export const dark=()=>document.documentElement.dataset.theme==='dark';
 export async function loadArt(){
   [details,art,icons,pieces,skin,tiles,spoiled,...logos]=await Promise.all([
-    image('details.webp?v=418'),json('img/atlas.json?v=418'),json('img/icons.json?v=418'),image('pieces.webp?v=418'),json('img/cast.json?v=418'),image('cast.webp?v=418'),image('jar-bad.webp?v=418'),image('logo.png'),image('logo-night.png')
+    image('details.webp?v=460'),json('img/atlas.json?v=460'),json('img/icons.json?v=460'),image('pieces.webp?v=460'),json('img/cast.json?v=460'),image('cast.webp?v=460'),image('jar-bad.webp?v=460'),image('logo.png'),image('logo-night.png')
   ]);
   skin.draw=stamp;skin.spoiled=spoiled;
 }
@@ -136,11 +136,12 @@ function striped(x,path,p,kind,k,drop){
 }
 // Frame dimensions are in hundredths of a tile. Size the bevel and ink
 // from the displayed tile size, independently of the canvas resolution.
+const rim=43;
 function tray(x,B,p,kind,flip,k){
   let path;
   if(!B.rim||!B.mask.includes('0')&&B.w===5){
-    const r=Math.round(100*Math.min(41.8,Math.max(16,25/k)))/100;
-    path=new Path2D();path.roundRect(-38,-38,B.w*100+76,B.h*100+76,r)
+    const r=Math.round(100*Math.min(rim,Math.max(16,25/k)))/100;
+    path=new Path2D();path.roundRect(-rim,-rim,B.w*100+2*rim,B.h*100+2*rim,r)
   }else path=new Path2D(B.rim);
   if(flip){
     const rotated=new Path2D();
@@ -227,13 +228,13 @@ function drawLight(x,beam,{points,turns,color,bad,open},time,now){
   x.restore()
 }
 
-// Six sparkles fly up one after the other, about two seconds in all, and again for as long as a win is celebrated.
-const starGap=200,starLife=850,starRound=6*starGap,starShow=starRound+starLife;
+// Six sparkles fly up one after the other for the win.
+const starGap=200,starLife=850,starRound=6*starGap;
 function flowerStars(since,won,finale){
   const list=[];
   for(let k=0;k<6;k++){
     const at=k*starGap+Math.floor((since-k*starGap)/starRound)*starRound,f=(since-at)/starLife;
-    if(at>=0&&f<1&&(at<starRound||won>=0&&at>=since-won&&at<=since-won+finale-starLife))list.push([k,f])
+    if(at>=0&&f<1&&at>=since-won&&at<=since-won+finale-starLife)list.push([k,f])
   }
   return list
 }
@@ -243,12 +244,12 @@ export class Drawing {
     this.b=board;this.canvas=canvas;this.kind=kind;this.school=new School(this,skin);
     this.tick=0;this.selected=null;this.hint=null;this.hintAt=0;this.fills=[];
     this.glow=null;
-    this.beams=[];this.beats=new Map();
+    this.beams=[];
     this.motion=matchMedia('(prefers-reduced-motion: reduce)');
-    this.flip=false;this.gutter=43;this.cap=kind?28:0;
+    this.flip=false;this.gutter=rim;this.cap=kind?28:0;
   }
-  get width(){return (this.flip?this.b.h:this.b.w)*100+86}
-  get height(){return (this.flip?this.b.w:this.b.h)*100+86+this.cap}
+  get width(){return (this.flip?this.b.h:this.b.w)*100+2*this.gutter}
+  get height(){return (this.flip?this.b.w:this.b.h)*100+2*this.gutter+this.cap}
   point(p){
     const u=p%this.b.stride*100,v=Math.floor(p/this.b.stride)*100;
     return this.flip?[v,u]:[u,v]
@@ -303,18 +304,14 @@ export class Drawing {
       if(best!=null)detail(x,this.kind==='party'?0:1,night,this.center(best)[0],top-90)
     }
   }
-  set(run,animate=true){
+  set(run,animate=true,history=false){
     // Keep the position and its connected groups together through pointer events.
-    const was=this.run?.view,now=performance.now(),lively=animate&&!this.quiet;
+    const now=performance.now(),lively=animate&&!this.quiet;
     this.run={state:run.state,view:run.view};
-    if(lively&&was&&!run.view.won){
-      run.view.hearts.forEach((h,i)=>{if(h==='done'&&was.hearts[i]!=='done')for(const p of this.b.hearts[i])this.beats.set(p,now)});
-      run.view.clouds.forEach((c,i)=>{if(c==='done'&&was.clouds[i]!=='done')this.beats.set(this.b.clouds[i],now)});
-      run.view.tags.forEach((t,i)=>{if(t.state==='done'&&was.tags[i].state!=='done')this.beats.set(this.b.tags[i][0],now)})
-    }
+    if(this.quiet){this.fills=[];this.school.refused=null}
     // On a win the last arm grows and the light reaches its flower. Then they hop.
     this.pace=2.4;this.school.hold=lively&&run.view.won&&this.b.flies.length?this.arrive(now):0;
-    this.school.update(run.state,run.view,now,lively,()=>run.order());
+    this.school.update(run.state,run.view,now,lively,()=>run.order(),history);
     this.draw(now)
   }
   get quiet(){return this.motion.matches}
@@ -327,11 +324,7 @@ export class Drawing {
   refuse(p){
     if(this.quiet)return;
     const now=performance.now();
-    this.school.refused=[p,now];this.beats.set('refused',now);this.draw(now)
-  }
-  beat(p,now){
-    const age=now-(this.beats.get(p)??-1e9);
-    return this.quiet||age>=700?1:1+.28*Math.sin(age/700*Math.PI)*(1-age/900)
+    this.school.refused=[p,now];this.draw(now)
   }
   arrive(now){
     const left=Math.max(0,...this.b.flies.map((_,i)=>{const {beam,total}=this.light(i,now);return total-beam.len}))/2.4;
@@ -351,8 +344,8 @@ export class Drawing {
     if(points.length>1){line(points[0],points[1]);for(let k=f.route.length+1;k<points.length;k++)line(points[k],points[k-1])}
     const legs=points.slice(1).map((p,k)=>Math.hypot(p[0]-points[k][0],p[1]-points[k][1])),total=legs.reduce((a,b)=>a+b,0);
     const key=f.route.map(c=>c+':'+V[c]).join()+f.exit+f.next;
-    // It crosses to the next arm in a time one can follow, a long way in seven tenths of a second at most.
-    const pace=len=>Math.max(.5,(total-len)/700),beam=this.beams[i]??={key,len:0,was:points,at:now,lit:0,pace:pace(0)};
+    // It crosses to the next arm in a time one can follow, even a long way in just over half a second.
+    const pace=len=>Math.max(.625,(total-len)/560),beam=this.beams[i]??={key,len:0,was:points,at:now,lit:0,pace:pace(0)};
     if(beam.key!==key){
       // It keeps the part of its way that is still the same.
       let same=0,k=1;
@@ -366,8 +359,8 @@ export class Drawing {
     }
     const dt=Math.max(0,Math.min(40,now-beam.at));beam.at=now;
     if(this.quiet||!(now<beam.go))beam.len=this.quiet?total:Math.min(total,beam.len+dt*(this.run.view.won?this.pace:beam.pace));
-    beam.full=beam.len>=total-1;
-    if(!beam.full||!f.lit)beam.lit=0;else if(!beam.lit)beam.lit=now;
+    beam.full=beam.len>=total;
+    if(!beam.full||!f.lit)beam.lit=0;else if(this.quiet)beam.lit=-1e5;else if(!beam.lit)beam.lit=now;
     // The whole light goes up and down in its square shape, with its octopi, its firefly and its flower.
     const up=this.quiet?0:this.school.lift(i,now);
     return {beam,points:up?points.map(([a,b])=>[a,b-up]):points,turns,total,up,bad:f.bad,open:f.next!=null}
@@ -428,7 +421,7 @@ export class Drawing {
   draw(now=performance.now()){
     if(!this.run||!this.base)return;
     if(this.practice&&!this.canvas.isConnected){this.destroy();return}
-    cancelAnimationFrame(this.tick);const began=performance.now();
+    cancelAnimationFrame(this.tick);this.tick=0;
     const t=this.quiet?0:now,B=this.b,r=this.run.view,x=this.canvas.getContext('2d');
     x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,this.canvas.width,this.canvas.height);x.drawImage(this.base,0,0);
     this.context(this.canvas);
@@ -467,31 +460,30 @@ export class Drawing {
     let growing=false;
     const lights=B.flies.map((_,i)=>this.light(i,now));
     lights.forEach((l,i)=>{drawLight(x,l.beam,{...l,color:['#ffb52e','#35c3e8'][i]},t,now);if(!l.beam.full)growing=true});
-    if(!this.quiet&&this.run.view.won&&now-this.school.win<this.school.finale+80)growing=true;
     if(H)this.drawHint(x,H,since);else if(about)this.drawHint(x,about,since2);
     jars(x,this.school,night,now,this.quiet);
     B.flies.forEach(([d,end],i)=>{
       const {beam,up}=lights[i],[c,e0]=this.door(end),e=e0-up,age=beam.lit?now-beam.lit:0;
       if(beam.lit){
-        const u=t?Math.min(1,age/420)-1:0,pop=1+3.2*u*u*u+2.2*u*u;if(age<starShow+60)growing=true;
-        sprite(x,'lit'+i,c,e,78*(.45+.55*pop),t?.06*Math.sin(t/625+i*2):0);
-        // The tiny sparkles come as the light arrives, and again with the end of the game, as in the game itself.
-        if(t)for(const [k,f] of flowerStars(age,this.run.view.won?now-this.school.win:-1,this.school.finale)){
+        const u=t?Math.min(1,age/420)-1:0,pop=1+3.2*u*u*u+2.2*u*u;if(age<420)growing=true;
+        sprite(x,'lit'+i,c,e,78*(.45+.55*pop),t?.06*Math.sin(Math.PI*Math.min(1,age/420)):0);
+        // Save the sparkles for the win. During play the flower just opens.
+        if(t&&r.won)for(const [k,f] of flowerStars(age,now-this.school.win,this.school.finale)){
           const a=k*2.4+i-1.9,R=(21+11*(1-(1-f)**2))*.9,z=4.4*Math.sin(Math.PI*f)**.7*.9;
           if(z>.4)spark(x,c+Math.cos(a)*R,e-1.1+Math.sin(a)*R,z,'#ffe27a',night?'#130a1d':'#2a1636')
         }
-      }else sprite(x,'bud'+i,c,e,76,t?.05*Math.sin(t/625+i*2):0);
+      }else sprite(x,'bud'+i,c,e,76);
       const [a,b]=this.door(d);
-      const flap=t&&(t+i*900)%3300<138?8:Math.round(3.5+3.5*Math.sin(t*.016+i));
-      x.save();x.translate(a,b-up+(t?Math.sin(t/350+i)*1.7:0));stamp(x,'bee'+i+'-'+flap);x.restore()
+      const flap=t&&!beam.full?Math.round(3.5+3.5*Math.sin(t*.016+i)):4;
+      x.save();x.translate(a,b-up);stamp(x,'bee'+i+'-'+flap);x.restore()
     });
-    B.hearts.forEach((pair,i)=>{for(const q of pair)sprite(x,'heart'+i+r.hearts[i],...this.point(q),58*.9*this.beat(q,now))});
+    B.hearts.forEach((pair,i)=>{for(const q of pair)sprite(x,'heart'+i+r.hearts[i],...this.point(q),58*.9)});
     B.clouds.forEach((q,i)=>{
       // (a cross cloud is drawn a little high in its picture, to leave room for its bolt)
-      const [a,b]=this.point(q),bad=r.clouds[i]==='bad';sprite(x,'cloud'+r.clouds[i],a,b+(bad?2.4*.9:0),72*.9*this.beat(q,now))
+      const [a,b]=this.point(q),bad=r.clouds[i]==='bad';sprite(x,'cloud'+r.clouds[i],a,b+(bad?2.4*.9:0),72*.9)
     });
     B.tags.forEach(([q,n],i)=>{
-      const tag=r.tags[i],k=.9*this.beat(q,now);
+      const tag=r.tags[i],k=.9;
       x.save();x.translate(...this.point(q));x.scale(k,k);sprite(x,'tag'+n+tag.state,0,0,62);
       // One small box for each square its octopus fills.
       const g=n>6?1.1:1.6,w=(30-g*(n-1))/n;
@@ -500,14 +492,12 @@ export class Drawing {
     });
     const filling=this.drawFills(x,now);
     if(glow?.hand)hand(x,this.center(glow.c),this.quiet?-1:now-glow.at);
-    const beating=t&&[...this.beats.values()].some(at=>now-at<700),asking=H&&since<1600||glow;
-    if(t&&(moving||filling||growing||beating||this.school.cast.length||B.flies.length||asking)&&!this.paused){
-      // At every refresh of the screen, as in the game. Only a device that can't keep up takes every second one while nothing is played.
-      this.cost=.9*(this.cost||0)+.1*(performance.now()-began);
-      const interval=moving||filling||growing||beating||asking||this.cost<7?14:31;
-      const frame=next=>{if(next-now>=interval)this.draw(next);else this.tick=requestAnimationFrame(frame)};
-      this.tick=requestAnimationFrame(frame)
-    }
+    const shaking=this.school.refused&&now-this.school.refused[1]<420;
+    const asking=H&&since<1600||glow;
+    // Let the final resting frame stand. Input, resize and theme changes
+    // paint immediately. Only an unfinished effect needs another frame.
+    if(t&&!this.paused&&(moving||filling||growing||shaking||asking))
+      this.tick=requestAnimationFrame(()=>this.draw())
   }
 }
 
@@ -517,7 +507,7 @@ export function resultInfo(key,record,replay=false){
 }
 export async function card(key,record,again=false,place=''){
   const data={...resultInfo(key,record,again),comparison:place},m=data.weekly?2:data.party?1:0;
-  const [ollie]=await Promise.all([image('hero'+ +data.night+m+ +data.gold+'.webp?v=418'),document.fonts.ready]);
+  const [ollie]=await Promise.all([image('hero'+ +data.night+m+ +data.gold+'.webp?v=460'),document.fonts.ready]);
   return resultPostcard(data,logos[+data.night],x=>{
     x.drawImage(ollie,100,0,260,228);
     return {hold:data.weekly}

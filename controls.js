@@ -1,5 +1,5 @@
-import {Drawing} from './illustration.js?v=418';
-import {readBoard,jarWhy,scoops,jamFor} from './rules.js?v=418';
+import {Drawing} from './illustration.js?v=460';
+import {readBoard,jarWhy,scoops,jamFor} from './rules.js?v=460';
 
 export class Controls {
   constructor(canvas,B,run,kind,change,tip) {
@@ -30,7 +30,7 @@ export class Controls {
     this.obs.observe(this.field);
     this.obs.observe(this.stage);
     listen(window,'resize',()=>this.fit());
-    listen(this.drawing.motion,'change',()=>this.drawing.draw());
+    listen(this.drawing.motion,'change',()=>this.drawing.set(this.run,false));
     listen(this.targets,'contextmenu',e=>e.preventDefault());
     listen(this.targets,'pointerdown',e=>this.down(e));
     listen(this.targets,'pointermove',e=>this.move(e));
@@ -77,8 +77,8 @@ export class Controls {
     if(yes){this.g=null;this.drawing.selected=null;this.drawing.set(this.run,false)}
     else this.drawing.draw()
   }
-  sync(animate=true){
-    this.drawing.set(this.run,animate);
+  sync(animate=true,history=false){
+    this.drawing.set(this.run,animate,history);
     const r=this.run.view,W=this.b.w;
     for(const j of r.jars){
       const row=1+Math.floor(j.p/(W+1)),col=1+j.p%(W+1);
@@ -132,10 +132,9 @@ export class Controls {
     for(const el of Object.values(this.buttons)){
       const pin=el.dataset.pin!=null,size=pin?58:78;
       const [x,y]=pin?dr.point(+el.dataset.pin):dr.center(+el.dataset.c);
-      Object.assign(el.style,{left:100*(x+43-size/2)/dr.width+'%',top:100*(y+43+dr.cap-size/2)/dr.height+'%',width:100*size/dr.width+'%',height:100*size/dr.height+'%'})
+      Object.assign(el.style,{left:100*(x+dr.gutter-size/2)/dr.width+'%',top:100*(y+dr.gutter+dr.cap-size/2)/dr.height+'%',width:100*size/dr.width+'%',height:100*size/dr.height+'%'})
     }
-    this.settle();
-    this.updateHint()
+    this.settle()
   }
   // The buttons below stand midway between the board and the end of the open space, on every screen, but never more than 22 px from that end.
   // On an iPhone the open space goes on for about 16 px under the page, down to Safari's floating bar.
@@ -153,7 +152,7 @@ export class Controls {
   // Where a point of the board, a square, a jar or a firefly sits on the screen, and how much room it takes.
   screen([x,y],room=0){
     const d=this.drawing,r=this.box.getBoundingClientRect();
-    return {x:r.left+(x+43)*r.width/d.width,y:r.top+(y+43+d.cap)*r.height/d.height,r:room*r.width/d.width}
+    return {x:r.left+(x+d.gutter)*r.width/d.width,y:r.top+(y+d.gutter+d.cap)*r.height/d.height,r:room*r.width/d.width}
   }
   spot(q){
     const d=this.drawing;
@@ -161,7 +160,7 @@ export class Controls {
   }
   coords(e){
     const r=this.box.getBoundingClientRect(),d=this.drawing;
-    const a=((e.clientX-r.left)*d.width/r.width-43)/100,b=((e.clientY-r.top)*d.height/r.height-43-d.cap)/100;
+    const a=((e.clientX-r.left)*d.width/r.width-d.gutter)/100,b=((e.clientY-r.top)*d.height/r.height-d.gutter-d.cap)/100;
     return d.flip?[b,a]:[a,b]
   }
   cell([x,y]){
@@ -265,8 +264,10 @@ export class Controls {
     if(g.far>.22&&(g.target||far))this.press(g.cell>=0?{c:g.cell}:null)
   }
   drawPreview(V,drawn){
-    const B=this.b;
-    this.drawing.set({state:{values:V},view:readBoard(B,V),order:()=>this.run.order(drawn)},false)
+    // A swipe reaches as it goes. Wait for finger-up to celebrate a win.
+    const view=readBoard(this.b,V);
+    view.won=false;
+    this.drawing.set({state:{values:V,last:drawn.at(-1)},view,order:()=>this.run.order(drawn)})
   }
   up(e){
     if(e.pointerId!==this.g?.id)return;

@@ -7,8 +7,17 @@ const midway=([a,b],[c,d],q)=>[mix(a,c,q),mix(b,d,q)];
 
 // Width of the contour in the cast sheet, before the head transform.
 export const hatInk=2.5;
+// Gentle swell. The hat follows the body a little late, while the
+// outline and front of the same accessory use exactly the same pose.
+const hats=new Set([6,12,13,14,18,22,20,25,37,40,42,45]);
+function tilt(age){
+  if(age<100)return -.11*smooth(age/100);
+  if(age<205)return -.11+.16*smooth((age-100)/105);
+  return .05*smooth((320-age)/115)
+}
+function swell(age,peak){return smooth(age<peak?age/peak:(320-age)/(320-peak))}
 export function choosePose(scene,o,f){
-  const {now,t,attention,still,dt}=f,L=scene.layout;
+  const {now,t,still,dt}=f,L=scene.layout;
   const tone=scene.skin.tones[o.shade],phase=o.dna;
   const [eye,mouth,acc]=scene.skin.cast[o.type];
   const age=now-o.touch,birth=now-o.first;
@@ -25,42 +34,44 @@ export function choosePose(scene,o,f){
     if(a>.61){jar=o.jar;tree=o.top}
   }
   const win=scene.view.won;
-  const beat=still?0:Math.sin(pi*clamp((age-35)/497));
+  const hat=scene.layout.kind==='party'?6:acc;
+  const reaction=still||win?null:o.reaction;
+  const elapsed=reaction?now-reaction.at:Infinity;
+  let puff=0,lag=0,wobble=0,dip=0;
+  if(reaction?.flinch)dip=smooth(elapsed<110?elapsed/110:(300-elapsed)/190);
+  else if(!o.loop&&elapsed<320){
+    puff=swell(elapsed,120);
+    lag=(1+.18*swell(elapsed,165))/(1+.18*puff)-1;
+    if(hats.has(hat))wobble=reaction.side*tilt(elapsed);
+    if(reaction.puff&&now<reaction.from+80){
+      const q=smooth((now-reaction.from)/80);
+      puff=mix(reaction.puff,puff,q);lag=mix(reaction.lag,lag,q);wobble=mix(reaction.tilt,wobble,q)
+    }
+  }
+  const scale=1+.18*puff-.16*dip;
+  const beat=win&&!still?Math.sin(pi*clamp((age-35)/497)):0;
   const cheer=win&&!still?Math.sin(pi*clamp((now-scene.win-scene.ripple(o.anchor))/430)):0;
   const hop=cheer*7.5*(1-glass);
   p[1]-=hop;
-  const faceTime=t+phase*53,blink=!still&&faceTime%4674<125;
-  const feeling=!still&&t>0&&faceTime%8830<630;
-  const gesture=feeling?Math.sin(pi*(faceTime%8830)/630):0;
-  const headRoll=still?0:Math.sin(t/752+phase)*.035+((phase&1)?1:-1)*(.115*beat+.15*gesture);
+  const headRoll=((phase&1)?1:-1)*.115*beat;
   const size=(.82+.02*Math.min(5,o.cells.length-1));
   let pop=still?1:ease((birth-50)/155);
   if(!still&&now-o.reappear<209)pop*=.23+.77*ease((now-o.reappear)/209);
-  const pulse=still?0:.021*Math.sin(t/650+phase)+.046*beat-.047*gesture;
-  const sc=size*pop*(.95+.085*beat+.05*glass);
-  const y=p[1]+mix(-14*size,6.18,glass)-(still?0:Math.sin(t/646+phase)*1.1+2.4*gesture)*(1-glass);
+  const sc=size*pop*(.95+.085*beat+.05*glass)*scale;
+  const y=p[1]+mix(-14*size*scale,6.18,glass);
   const pitch=scene.values[anchor]===1?-1:1;
   const slope=pitch*(L.flip?-1:1);
-  const glance=attention&&Math.atan2(attention[1]-y,attention[0]-p[0]);
-  const easing=still?1:1-Math.exp(-dt/106);
-  const gx=still?0:attention?Math.cos(glance)*1.42:Math.sin(t/860+phase)*.82;
-  const gy=still?0:attention?Math.sin(glance)*1.42:Math.cos(t/1070+phase)*.58;
-  o.gaze[0]=mix(o.gaze[0],gx,easing);o.gaze[1]=mix(o.gaze[1],gy,easing);
   const look=scene.view.flies.some(f=>f.route.includes(anchor));
   o.mask=mix(o.mask,+(look&&glass<.5),still?1:1-Math.exp(-dt/64));
   if(o.mask<.015)o.mask=0;if(o.mask>.985)o.mask=1;
   const q=o.mask;
-  return {x:p[0],y:p[1],faceY:y,angle:headRoll*(1-q)*(1-glass),hop,sc,tree,slope,glass,jar,size:size*pop,armInk:hatInk*size*.95,
+  return {x:p[0],y:p[1],faceY:y,angle:headRoll*(1-q)*(1-glass),hop,sc,tree,slope,glass,jar,size:size*pop*scale,armInk:hatInk*size*.95,
     skin:scene.skin,tint:tone,night:f.night,ink:f.ink,
-    sx:sc*(1+pulse),sy:sc*(1-pulse),
-    full:glass<.06&&pop>.4,hat:scene.layout.kind==='party'?6:acc,accessory:o.shade,
-    wobble:still?0:Math.sin(t/487+phase)*.052+Math.sin(age/55)*Math.exp(-Math.max(0,age)/227)*.24,
-    lift:still?0:Math.sin(t/405+phase)*1.25+beat*1.9,
+    sx:sc,sy:sc,full:glass<.06&&pop>.4,hat,accessory:o.shade,
+    puff,lag,wobble:win?beat*.12:wobble,lift:beat*1.9,
     mark:marks[o.type],cheering:win,
-    mouth,eye,blink,happy:win||!still&&((age>260&&age<555&&o.merged)||(o.jar>=0&&now-o.inside>243&&now-o.inside<808)),
-    swirl:o.loop,mask:q,phase:still?0:Math.sin(t/127),
-    gulp:still?0:beat*(o.merged?1:.45)+gesture*(phase%4===1?.57:0),
-    gaze:o.gaze}
+    mouth,eye,blink:false,happy:win,swirl:o.loop&&!dip,mask:q,phase:0,
+    startled:dip>0,worried:o.worried,gulp:reaction?.eat?puff:0,gaze:[0,0]}
 }
 
 // The markings some critters wear on the brow, by their place in the cast. Darker or paler tones of their own color.
@@ -107,8 +118,9 @@ function local(x,h){
 function clothes(x,h,layer){
   if(!h.hat||h.glass>.58||h.mask>.69)return;
   x.save();
+  if(h.lag){x.translate(0,-15);x.scale(1,1+h.lag);x.translate(0,15)}
   x.translate(0,-22);x.rotate(h.wobble*(h.hat===19?.25:1));
-  x.scale(1,1+h.wobble*.34);
+  if(h.cheering)x.scale(1,1+h.wobble*.34);
   x.translate(0,22-(h.hat===11?h.lift:Math.max(0,h.lift)*.44));
   h.skin.draw(x,layer+h.hat+'.'+h.accessory);
   x.restore()
@@ -158,9 +170,13 @@ export function features(x,h){
   // Frames stay in place over moving pupils, blinks and smiles.
   if(eye===8)draw(x,'frame'+(h.glass>.58?0:h.hat));
   x.save();if(eye===5)x.translate(0,3.22);
-  if(h.swirl){
+  if(h.startled){
+    dot(x,0,6,3.8,4.5,'#321b35');dot(x,0,7.6,2.7,1.6,'#ff7d9b')
+  }else if(h.swirl){
     x.strokeStyle='#391c3d';x.lineWidth=2.7;x.beginPath();x.moveTo(-5,6);
     x.quadraticCurveTo(-2.5,3.4,0,6);x.quadraticCurveTo(2.5,8.6,5,6);x.stroke()
+  }else if(h.worried){
+    x.lineWidth=2.7;x.beginPath();x.moveTo(-4.4,7.5);x.quadraticCurveTo(0,2,4.4,7.5);x.stroke()
   }else if(h.gulp>.48&&!h.happy&&mouth!==9){
     const r=h.gulp*3.3;
     dot(x,0,6,2.8+r,3.2+r,'#321b35');dot(x,0,7+r*.4,1.5+r*.54,.9+r*.44,'#ff7d9b')

@@ -1,6 +1,6 @@
 // The public board supplies only the marks the player has made. A connected
 // set of arms keeps its own character as it grows, splits and meets others.
-import {paintCast,tipGap} from './tentacles.js?v=418';
+import {paintCast,tipGap,reachMs} from './tentacles.js?v=460';
 
 const ago=-100000,noCuts=new Set();
 const clamp=x=>Math.min(1,Math.max(0,x));
@@ -133,25 +133,57 @@ function chooseTone(B,V,c,phase,neighbors,banned=[]){
   return best;
 }
 
+// Visible mistakes only. An unfilled jar may have several arms pointing
+// away from it, so give a resting frown only to an unambiguous owner.
+function warnings(B,V,view){
+  const worried=new Set(),keys=new Set();
+  const one=cells=>{
+    if(!cells.length)return;
+    const group=view.at[B.edges[cells[0]][V[cells[0]]][0]];
+    if(group&&cells.every(c=>group.arms.includes(c)))worried.add(group)
+  };
+  for(const {why,pin,cells,fly} of view.problems){
+    if(why==='loop'){
+      for(const c of cells){keys.add('loop'+c);one([c])}
+      continue
+    }
+    keys.add(why+(pin??fly));
+    if(why==='jar'){
+      if(view.jars.find(j=>j.p===pin).left<0)worried.add(view.at[pin]);
+      else one(B.corners[pin].filter(([c,v])=>V[c]&&V[c]!==v).map(([c])=>c))
+    }else if(why==='flies')one(cells);
+    else if(why!=='hearts')worried.add(view.at[pin])
+  }
+  return {worried,keys}
+}
+
 export class School {
   constructor(layout,skin){
     this.layout=layout;this.skin=skin;this.b=layout.b;
     this.cast=[];this.owners=[];this.values=this.b.empty();
     this.old=[];this.ghosts=[];this.events=[];this.jarBeats=new Map();
-    this.look=null;this.from=0;this.clock=0;this.time=0;this.last=ago;this.win=ago;this.hold=0;this.crowd=new Map();this.lights=[];
+    this.warnings=new Set();this.from=0;this.time=0;this.last=ago;this.win=ago;this.hold=0;this.crowd=new Map();this.lights=[];
   }
-  update(state,view,now,animate,order){
+  update(state,view,now,animate,order,history){
     const B=this.b,V=state.values,prev=this.values;
     const changes=B.cells.filter(c=>prev[c]!==V[c]);
+    const winChanged=!!this.view?.won!==view.won;
     this.view=view;
-    if(!changes.length){
+    if(!changes.length&&!winChanged){
       if(!animate)this.rest();
       return
     }
     const born=animate?now:ago;
     this.last=born;this.win=view.won?born:ago;
     const recent=state.last>=0?state.last:changes[0],times=view.loops.length?order?.()||[]:[];
-    this.look={c:recent};this.from=recent;
+    this.from=recent;
+    const {worried,keys}=warnings(B,V,view);
+    const fresh=[...keys].filter(key=>!this.warnings.has(key));
+    this.warnings=keys;
+    const placed=changes.filter(c=>V[c]);
+    const startled=c=>fresh.some(key=>placed.length===1||key==='loop'+c||
+      (key.startsWith('jar')?B.edges[c].slice(1).flat().includes(+key.slice(3)):!key.startsWith('loop')));
+    const food=new Set(view.jars.filter(j=>j.count>0&&j.left>=0).map(j=>j.p));
     const touched=new Set(changes);
     let delay=0;
     for(const c of changes){
@@ -192,14 +224,15 @@ export class School {
       const anchor=center(B,V,cells,map,old?.anchor??c,cuts);
       const pair=B.edges[anchor][V[anchor]];
       const jar=loop?-1:pair.includes(old?.jar)&&homes.has(old.jar)?old.jar:pair.slice().reverse().find(p=>homes.has(p))??-1;
-      const changed=!old||old.shade!==shade||cells.length!==old.cells.length||cells.some((n,i)=>n!==old.cells[i]);
+      const changed=!old||old.shade!==shade||cells.length!==old.cells.length||cells.some((n,i)=>touched.has(n)||n!==old.cells[i]);
       const moving=old&&(old.anchor!==anchor||old.jar!==jar||old.cut!==cut);
       const top=changed||moving?trace(B,V,map,anchor,jar,cuts):old.top;
       const tree=jar<0?top:changed||moving?trace(B,V,map,anchor,-1,cuts):old.tree;
       const touch=changed?born:old.touch;
       const first=old?.first??(born<0?ago:Math.max(now,this.events[c]||0));
       const o={cells,dna,type,shade,anchor,top,tree,first,touch,loop,jar,cut,fresh:!old,
-        pose:old?.pose,mask:old?.mask||0,gaze:old?.gaze||[0,0],
+        pose:old?.pose,mask:old?.mask||0,
+        worried:worried.has(view.at[pair[0]]),visor:view.flies.some(f=>f.route.includes(anchor)),
         inside:jar>=0&&old?.jar===jar?old.inside:ago,arrives:jar>=0&&old?.jar!==jar,
         change:changed?c:old.change,merged:changed?pairs.filter(p=>p.cells===cells).length>1:old.merged,
         previous:changed?new Map():old.previous,
@@ -216,6 +249,24 @@ export class School {
           o.previous.set(id,this.owners[id].shade);
         owners[id]=o
       }
+      // The reach and the face react once per octopus, even for a jar tap.
+      // A head sliding along the arms swells when it arrives.
+      const edits=cells.filter(n=>touched.has(n));
+      const refresh=changed||moving||old.visor!==o.visor||old.worried!==o.worried;
+      o.until=refresh?Math.max(old?.until??ago,now+reachMs):old.until;
+      if(!refresh)o.cached=old.cached;
+      if(o.trip)o.until=Math.max(o.until,o.trip.start+310);
+      if(animate&&!history&&!view.won&&edits.length){
+        const flinch=edits.some(startled),firstAt=this.events[c];
+        const at=flinch?firstAt:Math.max(firstAt,o.trip?o.trip.start+310:now);
+        const dx=this.layout.center(c)[0]-(old?.pose?.x??this.layout.center(anchor)[0]);
+        const side=Math.abs(dx)>5?Math.sign(dx):V[c]===1?1:-1;
+        const eat=edits.some(n=>B.edges[n][V[n]].some(p=>food.has(p)));
+        const carry=old?.pose;
+        o.reaction={at,side,eat,flinch};
+        if(carry?.puff&&!flinch)Object.assign(o.reaction,{from:now,puff:carry.puff,lag:carry.lag,tilt:carry.wobble});
+        o.until=Math.max(o.until,at+(flinch?300:320),...edits.map(n=>this.events[n]+reachMs))
+      }else if(!changed&&!moving)o.reaction=old.reaction;
       used.add(type);cast.push(o)
     }
     if(animate){
@@ -253,20 +304,16 @@ export class School {
     this.last=this.win=ago;this.events=[];this.old=[];this.ghosts=[];this.jarBeats.clear();
     for(const a of this.cast){
       a.first=a.touch=a.inside=a.reappear=ago;
-      a.trip=a.legs=null;
+      a.trip=a.legs=a.reaction=a.cached=null;a.until=ago;
       a.previous.clear();
     }
   }
   paint(x,now,still,night){
     const dt=still?0:Math.max(0,Math.min(75,now-this.time));this.time=now;
-    const age=now-this.last;
-    this.clock+=dt*(.52+clamp((3000-age)/1600)*.48);
     this.old=this.old.filter(g=>now<g.at+g.duration);
     this.ghosts=this.ghosts.filter(g=>now<g.at+185);
-    const target=this.layout.selected||this.look;
-    const attention=target&& (this.layout.selected||age<1750)?
-      (target.pin==null?this.layout.center(target.c):this.layout.point(target.pin)):null;
-    paintCast(x,this,{now,still,night,dt,t:still?0:this.clock,age,attention});
-    return age<950;
+    const celebrating=this.view.won&&now-this.win<this.finale+80;
+    paintCast(x,this,{now,still,night,dt,t:!still&&celebrating?now-this.win:0});
+    return celebrating||this.old.length||this.ghosts.length||now-this.last<168||this.cast.some(o=>now<o.until);
   }
 }

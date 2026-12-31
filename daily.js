@@ -1,12 +1,12 @@
-import {loadArt,decorate,json,dark} from './illustration.js?v=418';
-import {makeBoard,readBoard,hintFor,solve,many,scoops,jarOver,jarLeft,tunnel} from './rules.js?v=418';
-import {Run,slot,clampWeek,today,longDate,dateLabel,shortDate,iso,weeks,fmtTime} from './model.js?v=418';
-import {Controls} from './controls.js?v=418';
-import {pageLink,tutorial,Cards,dayPieces} from './coach.js?v=418';
-import {Lesson,lessonBoard,pointShape} from './lesson.js?v=418';
-import {share,prepare,picture,caption} from './share.js?v=418';
-import {Scores} from './scores.js?v=418';
-import {arCountry as country} from './country.js?v=418';
+import {loadArt,decorate,json,dark} from './illustration.js?v=460';
+import {makeBoard,readBoard,hintFor,solve,many,scoops,jarOver,jarLeft,tunnel} from './rules.js?v=460';
+import {Run,slot,clampWeek,today,longDate,dateLabel,shortDate,iso,weeks,fmtTime} from './model.js?v=460';
+import {Controls} from './controls.js?v=460';
+import {pageLink,tutorial,Cards,dayPieces} from './coach.js?v=460';
+import {Lesson,lessonBoard,pointShape} from './lesson.js?v=460';
+import {share,prepare,picture,caption} from './share.js?v=460';
+import {Scores} from './scores.js?v=460';
+import {arCountry as country} from './country.js?v=460';
 
 const $=id=>document.getElementById(id);
 const sheet=$('sheet'),result=$('result'),playfield=$('playfield');
@@ -154,7 +154,7 @@ function available(key){return !!key&&!key.weekly&&key.i===calendarDate}
 async function loadWeek(w){
   if(w!==clampWeek(calendarDate))throw new RangeError('Not the current week');
   if(!cache.has(w)){
-    const url='weeks/'+iso(w*7).replaceAll('-','')+'.json?v=418';
+    const url='weeks/'+iso(w*7).replaceAll('-','')+'.json?v=460';
     cache.set(w,json(url).catch(e=>{cache.delete(w);throw e}))
   }
   return cache.get(w)
@@ -465,7 +465,7 @@ function changed(kind){
 }
 for(const [name,n] of [['undo',-1],['redo',1],['clear',0]]){
   $(name).onclick=()=>{
-    if(n?run.moveHistory(n):run.clear()){controls.drawing.fills=[];controls.sync();changed(name)}
+    if(n?run.moveHistory(n):run.clear()){controls.drawing.fills=[];controls.sync(true,true);changed(name)}
   }
 }
 // The answer is worked out once, by a helper of its own, when a hint or a full board first needs it. `then` runs when it is there, or can't be.
@@ -482,7 +482,7 @@ function solved(then){
   const local=()=>{if(start===run&&!run.done)show(solve(run.B))};
   if(!window.Worker)return local();
   try{
-    pendingAnswer=new Worker('hint-worker.js?v=418',{type:'module'});
+    pendingAnswer=new Worker('hint-worker.js?v=460',{type:'module'});
     const worker=pendingAnswer;
     worker.onmessage=e=>{if(worker===pendingAnswer)show(e.data)};
     worker.onerror=e=>{e.preventDefault();if(worker===pendingAnswer)local()};
@@ -630,7 +630,7 @@ $('see-result').onclick=()=>{
 $('newday').onclick=()=>{if(run)run.late=false;renew()};
 $('get-app').onclick=()=>{
   const panel=open('app','Coming soon');
-  panel.innerHTML='<img class="app-ollie" src="img/ollie0.png?v=418" alt=""><p>The full app will include 150 levels, Endless mode and a weekly Challenge. Until then, a new Daily opens here at midnight.</p>'
+  panel.innerHTML='<img class="app-ollie" src="img/ollie0.png?v=460" alt=""><p>The full app will include 150 levels, Endless mode and a weekly Challenge. Until then, a new Daily opens here at midnight.</p>'
 };
 // Older browsers may ignore closedby or send a non-cancelable close request.
 result.addEventListener('cancel',e=>e.preventDefault());
@@ -669,7 +669,7 @@ async function start(){
   try{
     // Fetch today's puzzle alongside the board artwork.
     calendarDate=today();
-    [shapes]=await Promise.all([json('shapes.json'),loadArt(),loadWeek(clampWeek(calendarDate))]);
+    [shapes]=await Promise.all([json('shapes.json?v=460'),loadArt(),loadWeek(clampWeek(calendarDate))]);
     decorate(document);loaded=true;if(newcomer())teach();else await route()
   }catch{loadError()}
 }
