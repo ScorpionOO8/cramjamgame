@@ -67,7 +67,23 @@ button:disabled .icon{filter:grayscale(1);opacity:.6}
 :root[data-bars] #jcard{position:absolute}
 main,.startup{position:relative;width:100%;height:100%;height:100dvh}
 .startup{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:16px}
-.startup img{width:min(230px,60vw)}
+.startup .wordmark{width:min(230px,60vw)}
+.startup:has(#arrival:not([hidden])){padding:var(--top) var(--side) var(--bottom);gap:clamp(48px,10vh,82px);overflow:auto}
+#arrival{position:relative;display:grid;width:min(342px,100%);justify-items:center;border:1.8px solid var(--rim);border-radius:26px;text-align:center;background:var(--card);
+ padding:54px 21px 22px;gap:11px;box-shadow:inset 0 3px 0 #fff3,inset 0 -4px var(--trim),0 5px 0 #22173036}
+#arrival .greeter{position:absolute;width:106px;height:106px;object-fit:contain;top:-58px;filter:drop-shadow(0 3px 0 #31203a2e)}
+#arrival h2{font-size:1.38rem;letter-spacing:-.02em}
+#arrival p{color:var(--ink);font-size:1.025rem;line-height:1.4;max-width:28ch;text-wrap:balance;margin:-5px auto 6px}
+#arrival button{width:100%;min-height:48px;font-size:1.06rem}
+@media(max-height:550px){
+ .startup:has(#arrival:not([hidden])){display:flex;justify-content:safe center;gap:10px}
+ .startup:has(#arrival:not([hidden])) .wordmark{display:none}
+ #arrival{margin-top:33px;flex-shrink:0;padding:39px 16px 15px;gap:8px}
+ #arrival .greeter{width:76px;height:76px;top:-39px}
+ #arrival h2{font-size:1.16rem}
+ #arrival p{font-size:.95rem;margin:0 auto 4px}
+ #arrival button{min-height:42px;font-size:1rem}
+}
 .loading{font-size:1.05rem;text-align:center;max-width:80%;padding:10px 18px;border-radius:20px;background:var(--card)}
 dialog{border:0;border-radius:28px;background:var(--sheet);color:var(--ink);position:relative;overflow:hidden;
  box-shadow:inset 0 3px var(--trim),0 0 0 1.7px var(--rim),0 3px 0 1.5px #26132e33}
@@ -307,7 +323,7 @@ kbd{display:grid;place-items:center;min-width:27px;height:27px;box-sizing:border
 #guide{align-self:end;display:flex;align-items:center;justify-content:center;gap:13px;width:100%;min-height:98px;padding-bottom:8px;pointer-events:none;position:relative;z-index:3}
 #guide[hidden]{display:flex!important;visibility:hidden}
 #playfield:not(.lesson) #guide{display:none!important}
-#guide i{flex:none;width:112px;height:112px;margin:-12px -9px -12px -12px;background:url("img/guide.webp?v=460") 0 0/300% 200%;animation:bob 2.25s ease-in-out infinite alternate,blink 3.9s step-end infinite}
+#guide i{flex:none;width:112px;height:112px;margin:-12px -9px -12px -12px;background:url("img/guide.webp?v=468") 0 0/300% 200%;animation:bob 2.25s ease-in-out infinite alternate,blink 3.9s step-end infinite}
 #guide.happy i{background-position:100% 0;animation:bob 2.25s ease-in-out infinite alternate}
 :root[data-theme=dark] #guide i{background-position-y:100%}
 #guide p{position:relative;min-width:0;max-width:272px;padding:11px 16px 14px;border-radius:21px;background:var(--card);box-shadow:inset 0 -3px #5fd0cf,0 0 0 1.5px var(--rim),var(--drop);font-size:1.125rem;font-weight:800;line-height:1.27;text-align:left;text-wrap:balance}

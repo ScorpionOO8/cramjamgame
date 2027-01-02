@@ -1,12 +1,12 @@
-import {loadArt,decorate,json,dark} from './illustration.js?v=460';
-import {makeBoard,readBoard,hintFor,solve,many,scoops,jarOver,jarLeft,tunnel} from './rules.js?v=460';
-import {Run,slot,clampWeek,today,longDate,dateLabel,shortDate,iso,weeks,fmtTime} from './model.js?v=460';
-import {Controls} from './controls.js?v=460';
-import {pageLink,tutorial,Cards,dayPieces} from './coach.js?v=460';
-import {Lesson,lessonBoard,pointShape} from './lesson.js?v=460';
-import {share,prepare,picture,caption} from './share.js?v=460';
-import {Scores} from './scores.js?v=460';
-import {arCountry as country} from './country.js?v=460';
+import {loadArt,decorate,json,dark} from './illustration.js?v=468';
+import {makeBoard,readBoard,hintFor,solve,many,scoops,jarOver,jarLeft,tunnel} from './rules.js?v=468';
+import {Run,slot,clampWeek,today,longDate,dateLabel,shortDate,iso,weeks,fmtTime} from './model.js?v=468';
+import {Controls} from './controls.js?v=468';
+import {pageLink,tutorial,Cards,dayPieces} from './coach.js?v=468';
+import {Lesson,lessonBoard,pointShape} from './lesson.js?v=468';
+import {share,prepare,picture,caption} from './share.js?v=468';
+import {Scores} from './scores.js?v=468';
+import {arCountry as country} from './country.js?v=468';
 
 const $=id=>document.getElementById(id);
 const sheet=$('sheet'),result=$('result'),playfield=$('playfield');
@@ -154,7 +154,7 @@ function available(key){return !!key&&!key.weekly&&key.i===calendarDate}
 async function loadWeek(w){
   if(w!==clampWeek(calendarDate))throw new RangeError('Not the current week');
   if(!cache.has(w)){
-    const url='weeks/'+iso(w*7).replaceAll('-','')+'.json?v=460';
+    const url='weeks/'+iso(w*7).replaceAll('-','')+'.json?v=468';
     cache.set(w,json(url).catch(e=>{cache.delete(w);throw e}))
   }
   return cache.get(w)
@@ -482,7 +482,7 @@ function solved(then){
   const local=()=>{if(start===run&&!run.done)show(solve(run.B))};
   if(!window.Worker)return local();
   try{
-    pendingAnswer=new Worker('hint-worker.js?v=460',{type:'module'});
+    pendingAnswer=new Worker('hint-worker.js?v=468',{type:'module'});
     const worker=pendingAnswer;
     worker.onmessage=e=>{if(worker===pendingAnswer)show(e.data)};
     worker.onerror=e=>{e.preventDefault();if(worker===pendingAnswer)local()};
@@ -630,7 +630,7 @@ $('see-result').onclick=()=>{
 $('newday').onclick=()=>{if(run)run.late=false;renew()};
 $('get-app').onclick=()=>{
   const panel=open('app','Coming soon');
-  panel.innerHTML='<img class="app-ollie" src="img/ollie0.png?v=460" alt=""><p>The full app will include 150 levels, Endless mode and a weekly Challenge. Until then, a new Daily opens here at midnight.</p>'
+  panel.innerHTML='<img class="app-ollie" src="img/ollie0.png?v=468" alt=""><p>The full app will include 150 levels, Endless mode and a weekly Challenge. Until then, a new Daily opens here at midnight.</p>'
 };
 // Older browsers may ignore closedby or send a non-cancelable close request.
 result.addEventListener('cancel',e=>e.preventDefault());
@@ -655,7 +655,6 @@ document.addEventListener('keydown',e=>{
 });
 function route(){
   calendarDate=today();
-  // An address with another day in it (a friend's link, yesterday's tab) opens today's puzzle too. The date above the board says so.
   return enter()
 }
 window.addEventListener('popstate',()=>{if(loaded&&!lesson)route()});
@@ -665,12 +664,42 @@ function loadError(){
   document.querySelector('.loading').textContent='Couldn’t load Daily. Check your connection.';
   if(!$('startup').querySelector('button'))$('startup').append(retry)
 }
+// Only today's Daily is playable on the web. Explain a different date
+// or an app Challenge before starting a timer or asking for a score.
+function sharedPuzzle(){
+  if(!available(initial()))return false;
+  const query=new URLSearchParams(location.search),weekly=query.has('bonus');
+  const raw=query.get(weekly?'bonus':'day');
+  if(!raw||!/^\d{4}-\d\d-\d\d$/.test(raw)||!weekly&&raw===iso(calendarDate))return false;
+  const then=new Date(raw+'T12:00:00Z');
+  if(!Number.isFinite(+then)||then.toISOString().slice(0,10)!==raw)return false;
+  const date=then.toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC',
+    ...(raw.slice(0,4)!==iso(calendarDate).slice(0,4)?{year:'numeric'}:{})});
+  $('arrival-title').textContent=weekly?'Weekly Challenge':'A fresh Daily!';
+  $('arrival-note').textContent=weekly?'That Challenge is in the app. Try today’s puzzle here!':
+    'That link is for '+date+'. Today’s puzzle is different.';
+  const learn=$('arrival-learn'),go=$('arrival-go');
+  learn.hidden=!(prefs.lesson||!prefs.seenIntro&&!read(initial().id));
+  $('arrival').hidden=false;document.querySelector('.loading').hidden=true;
+  const begin=async lessonFirst=>{
+    if($('arrival').hidden)return;
+    $('arrival').hidden=true;document.querySelector('.loading').hidden=false;
+    calendarDate=today();
+    history.replaceState(null,'',location.pathname+'?'+initial().id);
+    prefs.seenIntro=true;
+    if(lessonFirst)prefs.lesson=1;else delete prefs.lesson;
+    remember();loaded=true;
+    if(lessonFirst)teach();else await route()
+  };
+  go.onclick=()=>begin(false);learn.onclick=()=>begin(true);
+  landscape();return true
+}
 async function start(){
   try{
     // Fetch today's puzzle alongside the board artwork.
     calendarDate=today();
-    [shapes]=await Promise.all([json('shapes.json?v=460'),loadArt(),loadWeek(clampWeek(calendarDate))]);
-    decorate(document);loaded=true;if(newcomer())teach();else await route()
+    [shapes]=await Promise.all([json('shapes.json?v=468'),loadArt(),loadWeek(clampWeek(calendarDate))]);
+    decorate(document);if(sharedPuzzle())return;loaded=true;if(newcomer())teach();else await route()
   }catch{loadError()}
 }
 start();
